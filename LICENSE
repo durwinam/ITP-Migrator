@@ -1,0 +1,43 @@
+Copyright (c) 2026 Mrclocks (Hamidreza Taghizadeh)
+All rights reserved.
+
+Project: PGClockMG
+Repository: https://github.com/Mrclocks/PGClockMG
+
+This software and its source code (the "Software") are protected by copyright law.
+
+YOU MAY:
+  - Install and run the Software on servers that you own or administer,
+    using the official installer from the repository above, for your own use.
+
+YOU MAY NOT, without prior written permission from the copyright holder:
+  - Copy, fork, mirror, republish, or redistribute the Software (or substantial
+    portions of it) on any other repository, website, marketplace, or channel
+  - Sell, sublicense, or commercially exploit the Software
+  - Remove or alter copyright / attribution notices
+  - Claim authorship of the Software or present it as your own product
+  - Build a competing product by reusing this code, UI, branding, or logic
+
+ATTRIBUTION
+  Any public mention, screenshot, review, video, fork request, or authorized
+  redistribution MUST clearly credit:
+    "PGClockMG by Mrclocks — https://github.com/Mrclocks/PGClockMG"
+  Copying without permission, or without this credit, is copyright infringement.
+  The copyright holder may pursue takedown (including GitHub DMCA) and other
+  legal remedies.
+
+NO WARRANTY
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT
+  SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM OR DAMAGES ARISING FROM
+  USE OF THE SOFTWARE.
+
+Contact: GitHub @Mrclocks
+
+
+PGP-BRIDGE MODIFICATION ATTRIBUTION
+Copyright (c) 2026 Durwinam
+
+This notice applies only to original PGP-Bridge-specific modifications and integration work.
+It does not transfer, replace, or modify the copyright or license terms applicable to
+PGClockMG or any upstream-derived components. Redistribution of upstream-derived portions
+remains subject to the written-permission requirement stated above.
