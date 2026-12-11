@@ -1437,7 +1437,7 @@ const LANG_META = {
 };
 
 const GITHUB_REPO_URL = 'https://github.com/durwinam/PGP-Bridge';
-const TELEGRAM_URL = 'https://t.me/MrClockHub';
+const TELEGRAM_URL = 'https://t.me/idontproject';
 
 function syncLangSwitch(lang) {
   document.querySelectorAll('.lang-btn').forEach((btn) => {
