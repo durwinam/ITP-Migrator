@@ -19,8 +19,7 @@
 
 # 🛡️ ITP-Migrator
 
-### ابزار مستقل مهاجرت و بازیابی برای PasarGuardPro
-
+### ابزار مستقل مهاجرت و بازیابی برای IDONT-PANEL
 </div>
 
 <div dir="rtl" align="right">
@@ -29,7 +28,7 @@
 
 ## ✨ معرفی
 
-**ITP-Migrator** یک ابزار مستقل برای مهاجرت اطلاعات پنل‌های پشتیبانی‌شده به PasarGuardPro و بازیابی بکاپ‌های معتبر PasarGuardPro است. این پروژه با رابط وب و Backend مبتنی بر FastAPI اجرا می‌شود و سرویس نصب آن از سرویس‌های Panel و Node مستقل است.
+**ITP-Migrator** یک ابزار مستقل برای مهاجرت اطلاعات پنل‌های پشتیبانی‌شده به IDONT-PANEL و بازیابی بکاپ‌های معتبر IDONT-PANEL است. این پروژه با رابط وب و Backend مبتنی بر FastAPI اجرا می‌شود و سرویس نصب آن از سرویس‌های Panel و Node مستقل است.
 
 این پروژه برگرفته‌شده از **[PGClockMG](https://github.com/Mrclocks/PGClockMG)**، اثر **Mrclocks (Hamidreza Taghizadeh)** است. ساختار و بخش‌های اقتباس‌شده با حفظ انتساب اثر اصلی ارائه می‌شوند؛ توسعه و یکپارچه‌سازی اختصاصی ITP-Migrator توسط **Durwinam** انجام شده است. جزئیات حقوق و مجوز در فایل `LICENSE` آمده است.
 
@@ -85,9 +84,9 @@ sudo bash install.sh uninstall
 
 ## 🧭 قابلیت‌ها
 
-- ✅ مهاجرت بکاپ PasarGuard اصلی به مقصد PasarGuardPro
+- ✅ مهاجرت بکاپ PasarGuard اصلی به مقصدIDONT-PANEL
 - ✅ مهاجرت منابع پشتیبانی‌شدهٔ Marzban، ثنایی / 3x-ui و Hiddify
-- ✅ Restore Center فقط برای بکاپ‌هایی که به‌عنوان بکاپ PasarGuardPro شناسایی شوند
+- ✅ Restore Center فقط برای بکاپ‌هایی که به‌عنوان بکاپ IDONT-PANEL شناسایی شوند
 - ✅ جلوگیری از Restore مستقیم بکاپ PasarGuard اصلی؛ این بکاپ‌ها از مسیر Migration وارد می‌شوند
 - ✅ پشتیبانی از SQLite، MySQL، MariaDB، PostgreSQL و TimescaleDB در مسیرهایی که Adapter مربوط پشتیبانی می‌کند
 - ✅ بررسی سلامت آرشیو و اعتبارسنجی دیتابیس پیش از اجرا
@@ -118,7 +117,7 @@ sudo bash install.sh uninstall
 | مسیر نصب سازگار با نسخه‌های قبلی | `/opt/pgp-bridge` |
 | مسیر دادهٔ پایدار سازگار با نسخه‌های قبلی | `/var/lib/pgp-bridge` |
 | منبع PasarGuard | `/opt/pasarguard` |
-| مقصد PasarGuardPro | `/opt/pasarguardpro` |
+| مقصد IDONT-PANEL | `/opt/pasarguardpro` |
 | داده‌های مقصد Pro | `/var/lib/pasarguardpro` |
 | نام سرویس systemd سازگار با نسخه‌های قبلی | `pgp-bridge` |
 | پورت وب | تصادفی و آزاد در هر نصب/به‌روزرسانی؛ امکان تعیین دستی پورت وجود دارد |
