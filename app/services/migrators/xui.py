@@ -227,9 +227,9 @@ def app_version() -> str:
     try:
         from app.main import APP_VERSION
 
-        return f"PasarGuardPro Bridge v{APP_VERSION}"
+        return f"ITP-Migrator v{APP_VERSION}"
     except Exception:
-        return "PasarGuardPro Bridge (version unknown)"
+        return "ITP-Migrator (version unknown)"
 
 
 def describe_password_source(env_text: str, password: str) -> str:

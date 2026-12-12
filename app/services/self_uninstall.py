@@ -1,4 +1,4 @@
-"""Self-uninstall PasarGuardPro Bridge from the server.
+"""Self-uninstall ITP-Migrator from the server.
 
 Only the standalone Bridge service and its application directory are removed.
 PasarGuard, PasarGuardPro, Node services, databases, and persistent Bridge state are untouched.

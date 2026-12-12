@@ -38,7 +38,7 @@ _TIMEZONE_ALIASES = {
 }
 
 DEFAULT_TELEGRAM_CAPTION = (
-    "PasarGuardPro Bridge safety backup\n"
+    "ITP-Migrator safety backup\n"
     "Date: {date}\n"
     "Size: {size}\n"
     "DB: {db_type}\n"

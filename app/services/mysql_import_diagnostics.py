@@ -20,7 +20,7 @@ MysqlImportRamLevel = Literal["ok", "info", "warn"]
 # SESSION-only. No GLOBAL. No sql_log_bin / flush / sql_mode changes.
 # These match what official mysqldump headers typically set for bulk load.
 MYSQL_IMPORT_SESSION_PREAMBLE = (
-    "-- PasarGuardPro Bridge MySQL import session preamble (SESSION scope only)\n"
+    "-- ITP-Migrator MySQL import session preamble (SESSION scope only)\n"
     "SET SESSION FOREIGN_KEY_CHECKS=0;\n"
     "SET SESSION UNIQUE_CHECKS=0;\n"
 )

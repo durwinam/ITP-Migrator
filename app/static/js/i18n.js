@@ -1,8 +1,8 @@
-/* PGP-Bridge i18n — EN / FA / RU */
+/* ITP-Migrator i18n — EN / FA / RU */
 
 const I18N = {
   en: {
-    title: 'PasarGuardPro Bridge',
+    title: 'ITP-Migrator',
     subtitle: 'Migrate & restore PasarGuard',
     copied: 'Copied!',
     copyFailed: 'Copy failed',
@@ -10,9 +10,9 @@ const I18N = {
     dbRecommended: 'Recommended',
     uninstall: {
       title: 'Please remove this wizard',
-      tip: 'For security and a clean server, remove PasarGuardPro Bridge now. It is no longer needed after you finish.',
-      button: 'Remove PasarGuardPro Bridge now',
-      confirm: 'Remove PasarGuardPro Bridge service and all files from this server?',
+      tip: 'For security and a clean server, remove ITP-Migrator now. It is no longer needed after you finish.',
+      button: 'Remove ITP-Migrator now',
+      confirm: 'Remove ITP-Migrator service and all files from this server?',
       scheduled: 'Removal started. This page will stop responding shortly.',
       failed: 'Could not remove the wizard. Try again or run: systemctl stop pgp-bridge && rm -rf /opt/pgp-bridge',
       confirmTitle: 'Remove wizard?',
@@ -28,7 +28,7 @@ const I18N = {
     },
     finishModal: {
       title: 'Open panel?',
-      desc: 'Do you also want to remove PasarGuardPro Bridge from this server?',
+      desc: 'Do you also want to remove ITP-Migrator from this server?',
       cancel: 'Cancel',
       uninstall: 'Remove wizard, then open panel',
       continue: 'Open panel (keep wizard)',
@@ -40,7 +40,7 @@ const I18N = {
     stepsInstall: ['Welcome', 'Guide', 'Done'],
     stepsSetup: ['Welcome', 'Guide', 'Next'],
     welcome: {
-      h2: 'Welcome to PasarGuardPro Bridge',
+      h2: 'Welcome to ITP-Migrator',
       desc: 'Choose a PasarGuardPro operation.',
       note: 'Migration and restore run on this server. Data leaves only if you explicitly use a remote stream destination.',
       betaWarning: '',
@@ -409,7 +409,7 @@ const I18N = {
     footer: {
       telegram: 'Telegram channel',
       star: 'Star on GitHub',
-      repo: 'github.com/durwinam/PGP-Bridge',
+      repo: 'github.com/durwinam/ITP-Migrator',
       copyright: 'Copyright (c) 2026 Durwinam \u2014 All rights reserved.',
     },
     starCta: 'Star this project on GitHub',
@@ -470,7 +470,7 @@ const I18N = {
     },
   },
   fa: {
-    title: 'PasarGuardPro Bridge',
+    title: 'ITP-Migrator',
     subtitle: 'مهاجرت و ریستور PasarGuard',
     copied: 'کپی شد!',
     copyFailed: 'کپی نشد',
@@ -478,9 +478,9 @@ const I18N = {
     dbRecommended: 'توصیه‌شده',
     uninstall: {
       title: 'حتماً این ویزارد را حذف کنید',
-      tip: 'برای امنیت و تمیزی سرور، الان PasarGuardPro Bridge را حذف کنید. بعد از اتمام کار دیگر به آن نیاز ندارید.',
+      tip: 'برای امنیت و تمیزی سرور، الان ITP-Migrator را حذف کنید. بعد از اتمام کار دیگر به آن نیاز ندارید.',
       button: 'حذف همین حالا',
-      confirm: 'سرویس و همه فایل‌های PasarGuardPro Bridge از این سرور حذف شود؟',
+      confirm: 'سرویس و همه فایل‌های ITP-Migrator از این سرور حذف شود؟',
       scheduled: 'حذف شروع شد. به‌زودی این صفحه قطع می‌شود.',
       failed: 'حذف انجام نشد. دوباره تلاش کنید یا دستی بزنید: systemctl stop pgp-bridge && rm -rf /opt/pgp-bridge',
       confirmTitle: 'حذف ویزارد؟',
@@ -496,7 +496,7 @@ const I18N = {
     },
     finishModal: {
       title: 'ورود به پنل؟',
-      desc: 'می‌خواهید PasarGuardPro Bridge هم از سرور حذف شود؟',
+      desc: 'می‌خواهید ITP-Migrator هم از سرور حذف شود؟',
       cancel: 'انصراف',
       uninstall: 'حذف ویزارد و باز کردن پنل',
       continue: 'نگه‌داشتن ویزارد و باز کردن پنل',
@@ -508,7 +508,7 @@ const I18N = {
     stepsInstall: ['خوش‌آمد', 'راهنما', 'پایان'],
     stepsSetup: ['خوش‌آمد', 'راهنما', 'بعد'],
     welcome: {
-      h2: 'به PasarGuardPro Bridge خوش آمدید',
+      h2: 'به ITP-Migrator خوش آمدید',
       desc: 'چه کاری می‌خواهید انجام دهید؟',
       note: 'مهاجرت و ریستور روی همین سرور انجام می‌شود؛ داده فقط با انتخاب آگاهانهٔ مقصد استریم از سرور خارج می‌شود.',
       betaWarning: '',
@@ -877,7 +877,7 @@ const I18N = {
     footer: {
       telegram: '\u06A9\u0627\u0646\u0627\u0644 \u062A\u0644\u06AF\u0631\u0627\u0645',
       star: '\u0633\u062A\u0627\u0631\u0647 \u062F\u0631 \u06AF\u06CC\u062A\u200C\u0647\u0627\u0628',
-      repo: 'github.com/durwinam/PGP-Bridge',
+      repo: 'github.com/durwinam/ITP-Migrator',
       copyright: 'Copyright (c) 2026 Durwinam \u2014 \u0647\u0645\u0647 \u062D\u0642\u0648\u0642 \u0645\u062D\u0641\u0648\u0638 \u0627\u0633\u062A.',
     },
     starCta: '\u0628\u0647 \u0627\u06CC\u0646 \u067E\u0631\u0648\u0698\u0647 \u062F\u0631 \u06AF\u06CC\u062A\u200C\u0647\u0627\u0628 \u0633\u062A\u0627\u0631\u0647 \u0628\u062F\u0647',
@@ -938,7 +938,7 @@ const I18N = {
     },
   },
   ru: {
-    title: 'PasarGuardPro Bridge',
+    title: 'ITP-Migrator',
     subtitle: 'Миграция и восстановление PasarGuard',
     copied: 'Скопировано!',
     copyFailed: 'Не удалось скопировать',
@@ -946,9 +946,9 @@ const I18N = {
     dbRecommended: 'Рекомендуется',
     uninstall: {
       title: 'Удалите этот мастер',
-      tip: 'Для безопасности удалите PasarGuardPro Bridge сейчас. После завершения он больше не нужен.',
+      tip: 'Для безопасности удалите ITP-Migrator сейчас. После завершения он больше не нужен.',
       button: 'Удалить сейчас',
-      confirm: 'Удалить службу и все файлы PasarGuardPro Bridge с этого сервера?',
+      confirm: 'Удалить службу и все файлы ITP-Migrator с этого сервера?',
       scheduled: 'Удаление запущено. Страница скоро станет недоступна.',
       failed: 'Не удалось удалить. Повторите или вручную: systemctl stop pgp-bridge && rm -rf /opt/pgp-bridge',
       confirmTitle: 'Удалить мастер?',
@@ -964,7 +964,7 @@ const I18N = {
     },
     finishModal: {
       title: 'Открыть панель?',
-      desc: 'Также удалить PasarGuardPro Bridge с сервера?',
+      desc: 'Также удалить ITP-Migrator с сервера?',
       cancel: 'Отмена',
       uninstall: 'Удалить мастер и открыть панель',
       continue: 'Оставить мастер и открыть панель',
@@ -976,7 +976,7 @@ const I18N = {
     stepsInstall: ['Старт', 'Гид', 'Готово'],
     stepsSetup: ['Старт', 'Гид', 'Далее'],
     welcome: {
-      h2: 'Добро пожаловать в PasarGuardPro Bridge',
+      h2: 'Добро пожаловать в ITP-Migrator',
       desc: 'Что вы хотите сделать на этом сервере?',
       note: 'Миграция и восстановление выполняются на этом сервере. Данные отправляются наружу только при явном выборе удалённого Stream.',
       betaWarning: '',
@@ -1345,7 +1345,7 @@ const I18N = {
     footer: {
       telegram: '\u041A\u0430\u043D\u0430\u043B Telegram',
       star: '\u0417\u0432\u0435\u0437\u0434\u0430 \u043D\u0430 GitHub',
-      repo: 'github.com/durwinam/PGP-Bridge',
+      repo: 'github.com/durwinam/ITP-Migrator',
       copyright: 'Copyright (c) 2026 Durwinam \u2014 \u0412\u0441\u0435 \u043F\u0440\u0430\u0432\u0430 \u0437\u0430\u0449\u0438\u0449\u0435\u043D\u044B.',
     },
     starCta: '\u041F\u043E\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0437\u0432\u0435\u0437\u0434\u0443 \u043D\u0430 GitHub',
@@ -1436,7 +1436,7 @@ const LANG_META = {
   ru: { name: '\u0420\u0443\u0441\u0441\u043A\u0438\u0439' },
 };
 
-const GITHUB_REPO_URL = 'https://github.com/durwinam/PGP-Bridge';
+const GITHUB_REPO_URL = 'https://github.com/durwinam/ITP-Migrator';
 const TELEGRAM_URL = 'https://t.me/idontproject';
 
 function syncLangSwitch(lang) {
@@ -1467,7 +1467,7 @@ function applySocialI18n() {
   if (tg) tg.textContent = t('footer.telegram');
   if (gh) gh.textContent = t('footer.star');
   if (repo) {
-    repo.textContent = t('footer.repo') || 'github.com/durwinam/PGP-Bridge';
+    repo.textContent = t('footer.repo') || 'github.com/durwinam/ITP-Migrator';
     repo.href = GITHUB_REPO_URL;
   }
   if (copy) copy.textContent = t('footer.copyright');
@@ -1493,7 +1493,7 @@ function applySocialI18n() {
 
 function setLang(lang) {
   state.lang = lang;
-  try { localStorage.setItem('pgp-bridge-lang', lang); } catch (_) {}
+  try { localStorage.setItem('itp-migrator-lang', lang); } catch (_) {}
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
   syncLangSwitch(lang);

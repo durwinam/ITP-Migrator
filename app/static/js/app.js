@@ -1,4 +1,4 @@
-/* PGP-Bridge Wizard */
+/* ITP-Migrator Wizard */
 
 function _safeStorageGet(key, fallback) {
   try {
@@ -14,7 +14,7 @@ function _safeStorageSet(key, value) {
 }
 
 const state = {
-  lang: _safeStorageGet('pgp-bridge-lang', 'fa') || 'fa',
+  lang: _safeStorageGet('itp-migrator-lang', _safeStorageGet('pgp-bridge-lang', 'fa')) || 'fa',
   currentStep: 0,
   panels: [],
   subscriptionLabels: {},

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-SERVICE="${PGP_BRIDGE_SERVICE:-pgp-bridge}"
-STATE_DIR="${PGP_BRIDGE_STATE_DIR:-/var/lib/pgp-bridge}"
+SERVICE="${ITP_MIGRATOR_SERVICE:-${PGP_BRIDGE_SERVICE:-pgp-bridge}}"
+STATE_DIR="${ITP_MIGRATOR_STATE_DIR:-${PGP_BRIDGE_STATE_DIR:-/var/lib/pgp-bridge}}"
 UNIT="${PGP_BRIDGE_SYSTEMD_DIR:-/etc/systemd/system}/${SERVICE}.service"
-PORT="${PGP_BRIDGE_PORT:-}"
+PORT="${ITP_MIGRATOR_PORT:-${PGP_BRIDGE_PORT:-}}"
 if [[ -z "$PORT" && -f "$UNIT" ]]; then PORT="$(grep -oE -- '--port[ =]+[0-9]+' "$UNIT" | tail -1 | grep -oE '[0-9]+' || true)"; fi
 if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( 10#$PORT < 1 || 10#$PORT > 65535 )); then
   echo "ERROR: Cannot determine the configured Bridge port from $UNIT; refusing to guess 6000." >&2

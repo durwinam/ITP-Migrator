@@ -1,4 +1,4 @@
-"""Install and manage the native PasarGuardPro Bridge pg-redirect service (no GitHub downloads)."""
+"""Install and manage the native ITP-Migrator pg-redirect service (no GitHub downloads)."""
 
 from __future__ import annotations
 
@@ -410,7 +410,7 @@ def _systemd_unit(
         grp = group or user
         caps = ""
     return f"""[Unit]
-Description=PasarGuardPro Bridge subscription URL redirect (pg-redirect)
+Description=ITP-Migrator subscription URL redirect (pg-redirect)
 After=network.target
 
 [Service]
@@ -642,7 +642,7 @@ async def install_pg_redirect(
 
     src = bundled_pg_redirect_src()
     if not src:
-        return False, "bundled tools/pg_redirect not found — reinstall PasarGuardPro Bridge"
+        return False, "bundled tools/pg_redirect not found — reinstall ITP-Migrator"
 
     _ensure_pg_redirect_importable(src)
     try:

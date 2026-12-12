@@ -623,8 +623,8 @@ def _alembic_causes_from_log(sig: _ErrSig) -> tuple[list[str], list[str]]:
         )
         if _app_version_before("4.6.21"):
             add(
-                "نسخه جدید PasarGuardPro Bridge را نصب کنید",
-                "Install the latest PasarGuardPro Bridge release",
+                "نسخه جدید ITP-Migrator را نصب کنید",
+                "Install the latest ITP-Migrator release",
             )
         add(
             "Compose warning (مثل PGADMIN_EMAIL) نباید به‌عنوان container id استفاده شود.",
@@ -638,8 +638,8 @@ def _alembic_causes_from_log(sig: _ErrSig) -> tuple[list[str], list[str]]:
         )
         if _app_version_before("4.6.25"):
             add(
-                "نسخه جدید PasarGuardPro Bridge را نصب کنید",
-                "Install the latest PasarGuardPro Bridge release",
+                "نسخه جدید ITP-Migrator را نصب کنید",
+                "Install the latest ITP-Migrator release",
             )
         return fa, en
     if sig.alembic_ssl_false:
@@ -649,8 +649,8 @@ def _alembic_causes_from_log(sig: _ErrSig) -> tuple[list[str], list[str]]:
         )
         if _app_version_before("4.6.22"):
             add(
-                "نسخه جدید PasarGuardPro Bridge را نصب کنید",
-                "Install the latest PasarGuardPro Bridge release",
+                "نسخه جدید ITP-Migrator را نصب کنید",
+                "Install the latest ITP-Migrator release",
             )
         add("اگر باز fail شد، لاگ auth/HBA را ببینید.", "If it still fails, check auth/HBA logs.")
         return fa, en
@@ -663,8 +663,8 @@ def _alembic_causes_from_log(sig: _ErrSig) -> tuple[list[str], list[str]]:
         )
         if _app_version_before("4.6.29"):
             add(
-                "نسخه جدید PasarGuardPro Bridge را نصب کنید",
-                "Install the latest PasarGuardPro Bridge release",
+                "نسخه جدید ITP-Migrator را نصب کنید",
+                "Install the latest ITP-Migrator release",
             )
         add(
             "همین مهاجرت/ریستور را دوباره بزنید — heal دوباره تلاش می‌کند.",
@@ -697,9 +697,9 @@ def _alembic_causes_from_log(sig: _ErrSig) -> tuple[list[str], list[str]]:
     )
     if _app_version_before("4.6.26"):
         add(
-            "نسخه جدید PasarGuardPro Bridge را نصب کنید"
+            "نسخه جدید ITP-Migrator را نصب کنید"
             "(ریستور بزرگ: skip-at-head / timeout بلند / بدون rotate وسط DDL).",
-            "Install the latest PasarGuardPro Bridge release"
+            "Install the latest ITP-Migrator release"
             "(large restores: skip-at-head / longer timeout / no rotate mid-DDL).",
         )
     else:
@@ -992,7 +992,7 @@ def psql_output_has_sql_error(text: str) -> bool:
 # bgw_job_pkey on builds without the newer upsert trigger. Clear those seeds
 # before dump import so COPY can reload catalog data from the backup.
 TIMESCALEDB_CATALOG_SEED_CLEAR_SQL = """\
--- PasarGuardPro Bridge: clear extension-seeded Timescale catalog rows before dump COPY
+-- ITP-Migrator: clear extension-seeded Timescale catalog rows before dump COPY
 DO $pgclockmg_ts_catalog$
 DECLARE
   r regclass;
@@ -5105,8 +5105,8 @@ def explain_restore_error(exc: Exception, backup_db: str | None = None, target_d
                 "Panel HTTP is usually healthy; if the dashboard opens, restore effectively succeeded.",
             ]
             if _app_version_before("4.6.27"):
-                node_fa.insert(0, "نسخه جدید PasarGuardPro Bridge را نصب کنید")
-                node_en.insert(0, "Install the latest PasarGuardPro Bridge release")
+                node_fa.insert(0, "نسخه جدید ITP-Migrator را نصب کنید")
+                node_en.insert(0, "Install the latest ITP-Migrator release")
             _causes(node_fa, node_en)
         elif sig.telegram:
             fa = "پنل بالا آمد ولی لاگ تلگرام (Conflict) به‌اشتباه به‌عنوان خطای ریستور نشان داده شد."
@@ -5120,8 +5120,8 @@ def explain_restore_error(exc: Exception, backup_db: str | None = None, target_d
                 "Panel HTTP is usually healthy; if the dashboard opens, restore effectively succeeded.",
             ]
             if _app_version_before("4.6.17"):
-                tg_fa.insert(0, "نسخه جدید PasarGuardPro Bridge را نصب کنید")
-                tg_en.insert(0, "Install the latest PasarGuardPro Bridge release")
+                tg_fa.insert(0, "نسخه جدید ITP-Migrator را نصب کنید")
+                tg_en.insert(0, "Install the latest ITP-Migrator release")
             _causes(tg_fa, tg_en)
         elif (
             "panel port" in low
@@ -5142,8 +5142,8 @@ def explain_restore_error(exc: Exception, backup_db: str | None = None, target_d
                 "Application startup complete means the panel is up inside compose; check UVICORN_PORT vs publish.",
             ]
             if _app_version_before("4.6.28"):
-                port_fa.insert(0, "نسخه جدید PasarGuardPro Bridge را نصب کنید")
-                port_en.insert(0, "Install the latest PasarGuardPro Bridge release")
+                port_fa.insert(0, "نسخه جدید ITP-Migrator را نصب کنید")
+                port_en.insert(0, "Install the latest ITP-Migrator release")
             _causes(port_fa, port_en)
         else:
             _causes(*_panel_boot_failure_causes(raw))

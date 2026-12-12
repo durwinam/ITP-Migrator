@@ -2042,7 +2042,7 @@ async def verify_pasarguard_healthy(migrator, max_wait: int = 180) -> None:
             "PasarGuard did not finish alembic / reach ready state in time.\n"
             f"Last upgrade still in progress or incomplete: {last_up}\n"
             "Large Marzban MySQL upgrades (e.g. bigint id) can take a long time — "
-            "retry after updating PasarGuardPro Bridge, or check `docker compose logs pasarguard`.\n"
+            "retry after updating ITP-Migrator, or check `docker compose logs pasarguard`.\n"
             + _extract_failure_snippet(out)
         )
     raise RuntimeError(

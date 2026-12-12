@@ -195,7 +195,7 @@ def orphan_fk_defer_prefix_sql(
     - ``set_role``: after deferring FKs, assume the app DB owner so newly created
       objects keep the correct owner when import runs as bootstrap superuser.
     """
-    parts = ["-- PasarGuardPro Bridge: defer FK checks for orphan-tolerant dump import\n"]
+    parts = ["-- ITP-Migrator: defer FK checks for orphan-tolerant dump import\n"]
     if strict:
         parts.append("SET session_replication_role = replica;\n")
     else:
@@ -338,7 +338,7 @@ def write_orphan_tolerant_mysql_dump(src: Path, dest: Path) -> Path:
 def orphan_cleanup_sql_script() -> str:
     """Idempotent DELETE/UPDATE script for all orphan specs (PostgreSQL)."""
     parts: list[str] = [
-        "-- PasarGuardPro Bridge: remove orphan FK rows after dump import (no-op when clean)\n"
+        "-- ITP-Migrator: remove orphan FK rows after dump import (no-op when clean)\n"
     ]
     for child, child_col, parent, parent_col in ORPHAN_DELETE_SPECS:
         c, cc, p, pc = map(_ident, (child, child_col, parent, parent_col))

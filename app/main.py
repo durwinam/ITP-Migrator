@@ -1,4 +1,4 @@
-"""PGP-Bridge FastAPI application."""
+"""ITP-Migrator FastAPI application."""
 
 import shutil
 import socket
@@ -43,7 +43,7 @@ from app.services.auth import (
 )
 from app.config import WEB_PORT
 
-APP_VERSION = "1.5.7"
+APP_VERSION = "1.5.8"
 
 
 @asynccontextmanager
@@ -54,7 +54,7 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="PasarGuardPro Bridge",
+    title="ITP-Migrator",
     version=APP_VERSION,
     lifespan=_lifespan,
     docs_url=None,
@@ -113,7 +113,7 @@ def _is_public_path(path: str) -> bool:
 _LOGIN_PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PasarGuardPro Bridge</title>
+<title>ITP-Migrator</title>
 <style>
  body{background:#0f1420;color:#e6e9ef;font-family:system-ui,-apple-system,Segoe UI,sans-serif;
       display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
@@ -129,7 +129,7 @@ _LOGIN_PAGE = """<!doctype html>
  .err{color:#ff8080;font-size:.85rem;margin-bottom:12px}
 </style></head><body>
 <form class="card" method="get" action="/login">
- <h1>PasarGuardPro Bridge</h1>
+ <h1>ITP-Migrator</h1>
  %(error)s
  <p>Open the exact secret-path URL printed at the end of install<br>
     (<code>http://IP:PORT/SECRET-PATH/</code>).<br><br>
@@ -240,7 +240,7 @@ async def api_info():
 
     return {
         "version": APP_VERSION,
-        "product": "PasarGuardPro Bridge",
+        "product": "ITP-Migrator",
         "destination": "PasarGuardPro",
         "destination_path": str(__import__("app.config", fromlist=["PASARGUARD_DIR"]).PASARGUARD_DIR),
         "source_original_pasarguard_path": str(__import__("app.config", fromlist=["SOURCE_PASARGUARD_DIR"]).SOURCE_PASARGUARD_DIR),
@@ -958,5 +958,5 @@ async def api_self_uninstall_preview():
 
 @app.post("/api/self-uninstall")
 async def api_self_uninstall():
-    """Remove PasarGuardPro Bridge service and /opt/pgp-bridge after a short delay."""
+    """Remove ITP-Migrator service and /opt/pgp-bridge after a short delay."""
     return await schedule_self_uninstall(delay_sec=2.0)

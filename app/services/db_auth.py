@@ -1944,7 +1944,7 @@ async def resolve_live_admin_connection(
             "PostgreSQL/TimescaleDB authentication failed — could not prove the "
             "install password over in-container SCRAM (eth0) after auto-heal "
             f"(recovered={bool(recovered)}, minted={minted}). "
-            "Install the latest PasarGuardPro Bridge release"
+            "Install the latest ITP-Migrator release"
             "timescaledb container is running and roles exist."
         )
 

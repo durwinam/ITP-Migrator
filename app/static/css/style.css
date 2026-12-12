@@ -3152,7 +3152,7 @@ html[dir="rtl"] .ios-toggle input:checked ~ .ios-toggle-track .ios-toggle-thumb 
 }
 
 
-/* PasarGuardPro Bridge — Pro dashboard layer (keeps upstream wizard semantics). */
+/* ITP-Migrator — Pro dashboard layer (keeps upstream wizard semantics). */
 :root {
   --pg-bg: 220 24% 6%;
   --pg-card: 220 22% 10%;

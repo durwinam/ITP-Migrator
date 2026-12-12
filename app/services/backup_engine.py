@@ -1499,7 +1499,7 @@ def _create_backup_into(job_id: str, *, trigger: str) -> dict:
             "format": "pgclockmg-full-bundle",
             "format_version": 2,
             "product": "pasarguardpro",
-            "created_by": "PasarGuardPro Bridge",
+            "created_by": "ITP-Migrator",
             "created_at": _utc_now(),
             "trigger": trigger,
             "hostname": os.uname().nodename if hasattr(os, "uname") else "",

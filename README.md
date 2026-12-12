@@ -1,6 +1,6 @@
-<div dir="rtl" align="right">
+ <div dir="rtl" align="right">
 
-> 🛡️ **`v1.5.7`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از GitHub، لینک دسترسی عمومی و برندینگ ITP-Migrator
+> 🛡️ **`v1.5.8`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی  
 > ⚠️ پیش از هر مهاجرت یا Restore، از مقصد بکاپ کامل بگیرید. عملیات تغییردهنده تا زمان ساخت و تأیید بکاپ ایمنی مسدود می‌ماند.
 
 <p align="center">
@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/durwinam/ITP-Migrator"><img src="https://img.shields.io/badge/GitHub-ITP--Migrator-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
   <a href="https://t.me/idontproject"><img src="https://img.shields.io/badge/Telegram-idontproject-26A5E4?style=for-the-badge&logo=telegram" alt="Telegram"></a>
-  <img src="https://img.shields.io/badge/Version-v1.5.7-16a34a?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.5.8-16a34a?style=for-the-badge" alt="Version">
 </p>
 
 <div dir="rtl" align="center">
@@ -35,7 +35,7 @@
 
 ## 📥 نصب سریع
 
-برای نصب مستقیم روی سرور Ubuntu/Debian، دستور زیر را با دسترسی root اجرا کنید:
+برای نصب مستقیم روی سرور Ubuntu/Debian، دستور زیر را اجرا کنید. نصب‌کننده ابتدا از مخزن `durwinam/ITP-Migrator` فایل خود را می‌گیرد و سپس آرشیو کامل شاخهٔ `main` را با تشخیص خودکار نام پوشه استخراج می‌کند:
 
 ```bash
 sudo bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/durwinam/ITP-Migrator/main/install.sh?v='$(date +%s))"
@@ -112,7 +112,6 @@ sudo bash install.sh uninstall
 ## 📁 مسیرها و سرویس‌ها
 
 > نام محصول و رابط کاربری **ITP-Migrator** است. برخی مسیرها و شناسه‌های فنی قدیمی مانند `pgp-bridge` برای سازگاری با نصب‌های قبلی حفظ شده‌اند و نام نمایشی پروژه نیستند.
-
 
 | مورد | مسیر / مقدار |
 |---|---|
