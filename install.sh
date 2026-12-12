@@ -253,7 +253,7 @@ EOF
     systemctl restart "$SERVICE" || true
     if wait_ready; then break; fi
     if port_bind_conflict_since "$restart_since" && (( attempt < 5 )); then
-      warn "TCP/${WEB_PORT} was claimed before Bridge bound it; allocating another random port (attempt $((attempt+1))/5)."
+      warn "TCP/${WEB_PORT} was claimed before ITP-Migrator bound it; allocating another random port (attempt $((attempt+1))/5)."
       PORT="$(random_free_port)" || { fail "Could not allocate another random HTTP port."; return 1; }
       WEB_PORT="$PORT"
       set_unit_port "$WEB_PORT" || { fail "Could not update systemd to the replacement port."; return 1; }
@@ -272,7 +272,7 @@ EOF
       # runtime token and on-disk token would diverge until the next reboot.
       systemctl restart "$SERVICE" 2>/dev/null || true
     fi
-    fail "Bridge HTTP/UI self-test failed (port, secret path, exact cookie, assets or API). Previous token restored."; return 1
+    fail "ITP-Migrator HTTP/UI self-test failed (port, secret path, exact cookie, assets or API). Previous token restored."; return 1
   fi
   ok "Web UI self-test passed: secret path, session cookie, JS, CSS and /api/info."
   rm -f "$token_backup"

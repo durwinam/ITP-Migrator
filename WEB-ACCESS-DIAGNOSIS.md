@@ -1,4 +1,4 @@
-# Bridge web access diagnosis (1.5.8)
+# ITP-Migrator web access diagnosis (1.5.8)
 
 The installer now treats the random port as a candidate, not a reservation. It checks the real HTTP listener after systemd starts and retries with a new random port only when the journal confirms `EADDRINUSE` / address-in-use. The final printed port is the port parsed back from the systemd ExecStart and validated by the live health endpoint.
 
@@ -8,4 +8,4 @@ Public IP detection uses multiple external IPv4 sources and validates the return
 
 If the local self-test passes but the public URL does not open, allow inbound TCP on the printed port in the VPS provider firewall/security group. UFW rules inside Ubuntu cannot open a provider-level firewall. Run `sudo bash scripts/diagnose_web.sh` for diagnostics.
 
-Do not share the secret access URL or token. Updating the Bridge rotates the token and invalidates the previous URL.
+Do not share the secret access URL or token. Updating ITP-Migrator rotates the token and invalidates the previous URL.
