@@ -1,6 +1,6 @@
 <div dir="rtl" align="right">
 
-> 🛡️ **`v1.5.7`** — نسخهٔ پایدار Bridge با نصب سریع از GitHub، لینک دسترسی عمومی و برندینگ PGP-Bridge
+> 🛡️ **`v1.5.7`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از GitHub، لینک دسترسی عمومی و برندینگ ITP-Migrator
 > ⚠️ پیش از هر مهاجرت یا Restore، از مقصد بکاپ کامل بگیرید. عملیات تغییردهنده تا زمان ساخت و تأیید بکاپ ایمنی مسدود می‌ماند.
 
 <p align="center">
@@ -10,14 +10,14 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/durwinam/PGP-Bridge"><img src="https://img.shields.io/badge/GitHub-PGP--Bridge-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
+  <a href="https://github.com/durwinam/ITP-Migrator"><img src="https://img.shields.io/badge/GitHub-ITP--Migrator-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
   <a href="https://t.me/idontproject"><img src="https://img.shields.io/badge/Telegram-idontproject-26A5E4?style=for-the-badge&logo=telegram" alt="Telegram"></a>
   <img src="https://img.shields.io/badge/Version-v1.5.7-16a34a?style=for-the-badge" alt="Version">
 </p>
 
 <div dir="rtl" align="center">
 
-# 🛡️ PGP-Bridge
+# 🛡️ ITP-Migrator
 
 ### ابزار مستقل مهاجرت و بازیابی برای PasarGuardPro
 
@@ -29,16 +29,16 @@
 
 ## ✨ معرفی
 
-**PGP-Bridge** یک ابزار مستقل برای مهاجرت اطلاعات پنل‌های پشتیبانی‌شده به PasarGuardPro و بازیابی بکاپ‌های معتبر PasarGuardPro است. این پروژه با رابط وب و Backend مبتنی بر FastAPI اجرا می‌شود و سرویس نصب آن از سرویس‌های Panel و Node مستقل است.
+**ITP-Migrator** یک ابزار مستقل برای مهاجرت اطلاعات پنل‌های پشتیبانی‌شده به PasarGuardPro و بازیابی بکاپ‌های معتبر PasarGuardPro است. این پروژه با رابط وب و Backend مبتنی بر FastAPI اجرا می‌شود و سرویس نصب آن از سرویس‌های Panel و Node مستقل است.
 
-این پروژه برگرفته‌شده از **[PGClockMG](https://github.com/Mrclocks/PGClockMG)**، اثر **Mrclocks (Hamidreza Taghizadeh)** است. ساختار و بخش‌های اقتباس‌شده با حفظ انتساب اثر اصلی ارائه می‌شوند؛ توسعه و یکپارچه‌سازی اختصاصی PGP-Bridge توسط **Durwinam** انجام شده است. جزئیات حقوق و مجوز در فایل `LICENSE` آمده است.
+این پروژه برگرفته‌شده از **[PGClockMG](https://github.com/Mrclocks/PGClockMG)**، اثر **Mrclocks (Hamidreza Taghizadeh)** است. ساختار و بخش‌های اقتباس‌شده با حفظ انتساب اثر اصلی ارائه می‌شوند؛ توسعه و یکپارچه‌سازی اختصاصی ITP-Migrator توسط **Durwinam** انجام شده است. جزئیات حقوق و مجوز در فایل `LICENSE` آمده است.
 
 ## 📥 نصب سریع
 
 برای نصب مستقیم روی سرور Ubuntu/Debian، دستور زیر را با دسترسی root اجرا کنید:
 
 ```bash
-sudo bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/durwinam/PGP-Bridge/main/install.sh?v='$(date +%s))"
+sudo bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/durwinam/ITP-Migrator/main/install.sh?v='$(date +%s))"
 ```
 
 > **نکته:** این دستور ابتدا `install.sh` را دریافت می‌کند؛ سپس خود نصب‌کننده کل آرشیو شاخهٔ `main` را دانلود کرده و از پوشهٔ کامل پروژه اجرا می‌شود. برای کارکرد دستور، سورس کامل نسخهٔ انتشار باید در شاخهٔ `main` مخزن قرار گرفته باشد.
@@ -58,10 +58,10 @@ sudo bash install.sh update
 ### تعیین پورت دلخواه
 
 ```bash
-sudo PGP_BRIDGE_PORT=7010 bash install.sh update
+sudo ITP_MIGRATOR_PORT=7010 bash install.sh update
 ```
 
-### حذف فقط Bridge
+### حذف فقط ITP-Migrator
 
 ```bash
 sudo bash install.sh uninstall
@@ -73,12 +73,12 @@ sudo bash install.sh uninstall
 
 | گزینه | عملکرد |
 |---|---|
-| ۱ · Install / Update Bridge | نصب یا به‌روزرسانی Bridge |
-| ۲ · Clean Install Bridge | نصب تمیز Bridge پس از آرشیو و تأیید داده‌های خودش |
+| ۱ · Install / Update ITP-Migrator | نصب یا به‌روزرسانی ITP-Migrator |
+| ۲ · Clean Install ITP-Migrator | نصب تمیز ITP-Migrator پس از آرشیو و تأیید داده‌های خودش |
 | ۳ · Change web port | انتخاب پورت و راه‌اندازی مجدد |
 | ۴ · Service status | مشاهده وضعیت سرویس |
 | ۵ · View live logs | مشاهده زنده گزارش‌ها |
-| ۶ · Uninstall Bridge | حذف برنامه Bridge با حفظ داده‌های پایدار |
+| ۶ · Uninstall ITP-Migrator | حذف برنامه ITP-Migrator با حفظ داده‌های پایدار |
 | ۰ · Exit | خروج |
 
 ---
@@ -111,14 +111,17 @@ sudo bash install.sh uninstall
 
 ## 📁 مسیرها و سرویس‌ها
 
+> نام محصول و رابط کاربری **ITP-Migrator** است. برخی مسیرها و شناسه‌های فنی قدیمی مانند `pgp-bridge` برای سازگاری با نصب‌های قبلی حفظ شده‌اند و نام نمایشی پروژه نیستند.
+
+
 | مورد | مسیر / مقدار |
 |---|---|
-| برنامه | `/opt/pgp-bridge` |
-| داده‌های پایدار | `/var/lib/pgp-bridge` |
+| مسیر نصب سازگار با نسخه‌های قبلی | `/opt/pgp-bridge` |
+| مسیر دادهٔ پایدار سازگار با نسخه‌های قبلی | `/var/lib/pgp-bridge` |
 | منبع PasarGuard | `/opt/pasarguard` |
 | مقصد PasarGuardPro | `/opt/pasarguardpro` |
 | داده‌های مقصد Pro | `/var/lib/pasarguardpro` |
-| سرویس systemd | `pgp-bridge` |
+| نام سرویس systemd سازگار با نسخه‌های قبلی | `pgp-bridge` |
 | پورت وب | تصادفی و آزاد در هر نصب/به‌روزرسانی؛ امکان تعیین دستی پورت وجود دارد |
 
 ## 🌐 دسترسی به وب‌پنل
@@ -134,7 +137,7 @@ http://PUBLIC-IP:PORT/SECRET-TOKEN/
 - اگر تشخیص IP عمومی خودکار ممکن نبود، می‌توانید IP یا دامنهٔ عمومی را مشخص کنید:
 
 ```bash
-sudo PGP_BRIDGE_PUBLIC_HOST=YOUR_PUBLIC_IP bash install.sh update
+sudo ITP_MIGRATOR_PUBLIC_HOST=YOUR_PUBLIC_IP bash install.sh update
 ```
 
 - مسیر محرمانهٔ URL نقش کلید دسترسی را دارد؛ آن را مانند رمز عبور نگهداری کنید و در اختیار دیگران قرار ندهید.
@@ -142,7 +145,7 @@ sudo PGP_BRIDGE_PUBLIC_HOST=YOUR_PUBLIC_IP bash install.sh update
 
 ## 🛡️ ایمنی و محدودیت‌ها
 
-- PasarGuard اصلی به‌عنوان منبع، توسط نصب‌کنندهٔ Bridge حذف نمی‌شود.
+- PasarGuard اصلی به‌عنوان منبع، توسط نصب‌کنندهٔ ITP-Migrator حذف نمی‌شود.
 - مقصد مهاجرت PasarGuardPro است.
 - بکاپ PasarGuard اصلی برای Restore مستقیم پذیرفته نمی‌شود و باید از Migration Center استفاده شود.
 - تا زمانی که بکاپ ایمنی مقصد با موفقیت ساخته و تأیید نشود، عملیات تغییردهنده فعال نخواهد شد.
@@ -168,15 +171,15 @@ sudo bash install.sh update
 
 ## 🔗 پیوندها
 
-- **مخزن PGP-Bridge:** [https://github.com/durwinam/PGP-Bridge](https://github.com/durwinam/PGP-Bridge)
+- **مخزن ITP-Migrator:** [https://github.com/durwinam/ITP-Migrator](https://github.com/durwinam/ITP-Migrator)
 - **کانال تلگرام:** [https://t.me/idontproject](https://t.me/idontproject)
 - **پروژهٔ مرجع PGClockMG:** [github.com/Mrclocks/PGClockMG](https://github.com/Mrclocks/PGClockMG)
 
 ## 📄 اعتبار و مجوز
 
-PGP-Bridge برگرفته از PGClockMG اثر Mrclocks است. حقوق و انتساب کد اصلی متعلق به صاحب اثر باقی می‌ماند. تغییرات و یکپارچه‌سازی اختصاصی Bridge با نام **Durwinam** مشخص شده‌اند. شرایط مجوز اصلی و هرگونه اجازهٔ لازم برای انتشار مشتقات در فایل `LICENSE` درج شده است.
+ITP-Migrator برگرفته از PGClockMG اثر Mrclocks است. حقوق و انتساب کد اصلی متعلق به صاحب اثر باقی می‌ماند. تغییرات و یکپارچه‌سازی اختصاصی ITP-Migrator با نام **Durwinam** مشخص شده‌اند. شرایط مجوز اصلی و هرگونه اجازهٔ لازم برای انتشار مشتقات در فایل `LICENSE` درج شده است.
 
 **Copyright (c) 2026 Mrclocks — Original PGClockMG components**  
-**Copyright (c) 2026 Durwinam — PGP-Bridge-specific modifications**
+**Copyright (c) 2026 Durwinam — ITP-Migrator-specific modifications**
 
 </div>
