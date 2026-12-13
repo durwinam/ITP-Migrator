@@ -1,4 +1,4 @@
-# ITP-Migrator web access diagnosis (1.5.8)
+# ITP-Migrator web access diagnosis (1.5.9)
 
 The installer now treats the random port as a candidate, not a reservation. It checks the real HTTP listener after systemd starts and retries with a new random port only when the journal confirms `EADDRINUSE` / address-in-use. The final printed port is the port parsed back from the systemd ExecStart and validated by the live health endpoint.
 

@@ -1,6 +1,6 @@
 # ITP-Migrator
 
-**Version:** `v1.5.8`  
+**Version:** `v1.5.9`
 Standalone migration and recovery utility for supported PasarGuardPro migration sources.
 
 <p align="center">
@@ -103,7 +103,7 @@ sudo bash install.sh update
 
 ## Attribution and license
 
-**Copyright (c) 2026 Mrclocks — Original PGClockMG components**  
+**Copyright (c) 2026 Mrclocks — Original PGClockMG components**
 **Copyright (c) 2026 Durwinam — ITP-Migrator-specific modifications**
 
 Original upstream license terms remain applicable to upstream-derived components. See `LICENSE`; do not redistribute unless the required written permission has been obtained.

@@ -229,9 +229,10 @@ def get_panel_access_info(prefer_host: str | None = None) -> dict:
     public_http = build_dashboard_url(host, port, https=False, dashboard_path=dashboard_path)
     localhost_url = build_dashboard_url("127.0.0.1", port, https=False, dashboard_path=dashboard_path)
     ssh_tunnel = f"ssh -L {port}:localhost:{port} user@{ip}"
-    owner_cmd = "pasarguard cli generate-temp-key"
-    env_path = "/opt/pasarguardpro/.env"
-    backup_path = "/opt/pasarguardpro/backup/"
+    from app.config import PASARGUARD_DIR
+    owner_cmd = "idontpanel cli generate-temp-key"
+    env_path = str(PASARGUARD_DIR / ".env")
+    backup_path = str(PASARGUARD_DIR / "backup") + "/"
     node_url = "https://github.com/PasarGuard/node"
     docs_url = "https://docs.pasarguard.org/en/panel/installation/"
 

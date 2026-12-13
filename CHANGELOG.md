@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.9
+- Align default destination paths and installer service environment with IDONT-PANEL 0.6.1 (`/opt/idontpanel`, `/var/lib/idontpanel`), while preserving legacy PasarGuardPro overrides.
+- Recognize IDONT-PANEL backup bundles as PasarGuardPro-compatible restore archives.
+- Preserve IDONT-specific environment settings and the installed encryption key when restoring older source backups.
+- Overlay backup certificates/templates without deleting destination-only files.
+- Include IDONT-specific admin host preferences, node inbound policies, WARP profiles, and node usage detail tables in compatible database transfers/restores.
+- Keep existing Node record migration behavior and leave upstream source-panel adapters unchanged.
+
+
 ## 1.5.8
 - Fixed quick-install bootstrap to download the complete source archive from `durwinam/ITP-Migrator` using the canonical codeload URL with GitHub archive fallback.
 - Removed the dependency on a legacy `PGP-Bridge-*` archive directory name; bootstrap now locates and validates the actual `app/main.py`, `requirements.txt`, and `install.sh` tree.

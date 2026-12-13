@@ -43,7 +43,7 @@ from app.services.auth import (
 )
 from app.config import WEB_PORT
 
-APP_VERSION = "1.5.8"
+APP_VERSION = "1.5.9"
 
 
 @asynccontextmanager

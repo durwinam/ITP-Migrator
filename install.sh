@@ -2,7 +2,7 @@
 # ITP-Migrator installer — isolated from Panel, Node, DB and Faza services.
 set -Eeuo pipefail
 APP_NAME="ITP-Migrator"
-APP_VERSION="1.5.8"
+APP_VERSION="1.5.9"
 SERVICE="pgp-bridge"
 INSTALL_DIR="${ITP_MIGRATOR_INSTALL_DIR:-${PGP_BRIDGE_INSTALL_DIR:-/opt/pgp-bridge}}"
 STATE_DIR="${ITP_MIGRATOR_STATE_DIR:-${PGP_BRIDGE_STATE_DIR:-/var/lib/pgp-bridge}}"
@@ -13,8 +13,8 @@ PORT_OVERRIDE="${ITP_MIGRATOR_PORT:-${PGP_BRIDGE_PORT:-${PG_MIGRATOR_PORT:-}}}"
 PORT="${PORT_OVERRIDE:-}"
 WEB_PORT="$PORT"
 SOURCE_DIR="${PG_MIGRATOR_SOURCE_PASARGUARD_DIR:-/opt/pasarguard}"
-TARGET_DIR="${PG_MIGRATOR_PASARGUARD_DIR:-/opt/pasarguardpro}"
-TARGET_DATA="${PG_MIGRATOR_PASARGUARD_DATA:-/var/lib/pasarguardpro}"
+TARGET_DIR="${PG_MIGRATOR_IDONT_PANEL_DIR:-${PG_MIGRATOR_PASARGUARD_DIR:-/opt/idontpanel}}"
+TARGET_DATA="${PG_MIGRATOR_IDONT_PANEL_DATA:-${PG_MIGRATOR_PASARGUARD_DATA:-/var/lib/idontpanel}}"
 C_RESET='\033[0m'; C_BOLD='\033[1m'; C_CYAN='\033[36m'; C_GREEN='\033[32m'; C_YELLOW='\033[33m'; C_RED='\033[31m'; C_DIM='\033[2m'
 log(){ printf '%b\n' "${C_CYAN}[ITP-Migrator]${C_RESET} $*"; }
 ok(){ printf '%b\n' "${C_GREEN}[OK]${C_RESET} $*"; }
@@ -228,6 +228,8 @@ Environment=PGP_BRIDGE_PORT=${WEB_PORT}
 Environment=ITP_MIGRATOR_PORT=${WEB_PORT}
 Environment=PG_MIGRATOR_SOURCE_PASARGUARD_DIR=${SOURCE_DIR}
 Environment=PG_MIGRATOR_SOURCE_PASARGUARD_DATA=/var/lib/pasarguard
+Environment=PG_MIGRATOR_IDONT_PANEL_DIR=${TARGET_DIR}
+Environment=PG_MIGRATOR_IDONT_PANEL_DATA=${TARGET_DATA}
 Environment=PG_MIGRATOR_PASARGUARD_DIR=${TARGET_DIR}
 Environment=PG_MIGRATOR_PASARGUARD_DATA=${TARGET_DATA}
 Environment=PG_REQUIRE_PRE_RESTORE_BACKUP=1
@@ -296,7 +298,7 @@ EOF
 printf 'Local health: http://127.0.0.1:%s/healthz\n' "$WEB_PORT"
   printf 'Secret path: /%s/\n' "$access_token"
   printf 'Logs: journalctl -u %s -f\n' "$SERVICE"
-  printf 'Source PasarGuard: %s\nTarget PasarGuardPro: %s\n' "$SOURCE_DIR" "$TARGET_DIR"
+  printf 'Source PasarGuard: %s\nTarget IDONT-PANEL: %s\n' "$SOURCE_DIR" "$TARGET_DIR"
   warn "Migration safety gate: migration actions stay disabled until a verified Pro safety backup succeeds. This warning does NOT prevent the web page from opening."
   if command -v ufw >/dev/null 2>&1; then
     if ufw status 2>/dev/null | grep -qi 'Status: active'; then
