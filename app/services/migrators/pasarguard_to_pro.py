@@ -1,4 +1,4 @@
-"""Migrate an original PasarGuard full backup into the installed PasarGuardPro target.
+"""Migrate an original PasarGuard full backup into the installed IDONT-PANEL target.
 
 This adapter deliberately uses the same hardened restore pipeline as Pro restore,
 while keeping the source operation separate in the API/UI. It never writes to the
@@ -17,7 +17,7 @@ class PasarguardToProMigrator(BaseMigrator):
         if not upload_id:
             raise RuntimeError("A full original PasarGuard backup ZIP is required")
         if not is_pasarguard_installed():
-            raise RuntimeError("PasarGuardPro must be installed and running as the destination")
+            raise RuntimeError("IDONT-PANEL must be installed and running as the destination")
 
         self.job.set_progress(5, "Analyzing original PasarGuard backup...")
         analysis = analyze_pasarguard_backup(upload_id=upload_id)
@@ -28,13 +28,13 @@ class PasarguardToProMigrator(BaseMigrator):
         family = analysis.get("source_family", "unknown")
         if family == "pasarguardpro":
             raise RuntimeError(
-                "This archive is a PasarGuardPro backup. Use Pro Restore Center instead of source migration."
+                "This archive is a IDONT-PANEL backup. Use Pro Restore Center instead of source migration."
             )
 
         self.job.log("Source: original PasarGuard backup")
-        self.job.log("Destination: installed PasarGuardPro")
+        self.job.log("Destination: installed IDONT-PANEL")
         self.job.log("The original panel installation is not modified by this migration adapter.")
-        self.job.set_progress(12, "Starting validated migration into PasarGuardPro...")
+        self.job.set_progress(12, "Starting validated migration into IDONT-PANEL...")
 
         restore_params = {
             **params,

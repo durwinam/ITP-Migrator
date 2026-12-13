@@ -21,6 +21,7 @@ TABLE_ORDER = [
     "settings",
     "admin_roles",  # before admins (role_id FK)
     "admins",
+    "admin_login_history",  # IDONT-PANEL: successful admin sign-in audit history
     "admin_passkeys",  # FK admins; binary credential columns
     "core_configs",
     "nodes",
@@ -96,6 +97,7 @@ STRICT_COMPLETE_TABLES = frozenset({
     "groups",
     "nodes",
     "admins",
+    "admin_login_history",
     "settings",
     "users_groups_association",
     "inbounds_groups_association",
@@ -113,6 +115,7 @@ VERIFY_TABLES = (
     "nodes",
     "inbounds",
     "admins",
+    "admin_login_history",
     "settings",
     "users_groups_association",
     "inbounds_groups_association",

@@ -1,4 +1,4 @@
-"""Count rows in pg_dump / mysqldump text for PasarGuardPro panel tables.
+"""Count rows in pg_dump / mysqldump text for IDONT-PANEL panel tables.
 
 Used by backup verification and restore analysis. Scans the full file in a
 streaming fashion so large Timescale dumps (DDL-heavy prefix) are not

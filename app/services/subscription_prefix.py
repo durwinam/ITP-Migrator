@@ -391,7 +391,7 @@ def install_cert_pair_into_pasarguard(
     key_src: Path,
     domain: str,
 ) -> tuple[Path, Path] | None:
-    """Copy cert/key into ``/var/lib/pasarguard/certs/<domain>/`` with readable perms."""
+    """Copy cert/key into ``/var/lib/idontpanel/certs/<domain>/`` with readable perms."""
     host = (domain or "").strip().lower().rstrip(".")
     if not host or not cert_src.is_file() or not key_src.is_file():
         return None
@@ -534,7 +534,7 @@ def manual_cert_guide(domains: list[str], *, lang: str = "en") -> list[str]:
     if lang == "fa":
         return [
             f"برای دامنه‌(ها)ی {joined} یک سرت multi-domain (SAN) بگیرید یا آپلود کنید.",
-            "فایل‌ها را در /var/lib/pasarguard/certs/<دامنه>/ بگذارید "
+            "فایل‌ها را در /var/lib/idontpanel/certs/<دامنه>/ بگذارید "
             "(fullchain.pem و privkey.pem) و دسترسی خواندن بدهید.",
             "در .env مقدارهای UVICORN_SSL_CERTFILE و UVICORN_SSL_KEYFILE را به همان مسیرها "
             "تنظیم و پنل + pg-redirect را ری‌استارت کنید.",
@@ -544,7 +544,7 @@ def manual_cert_guide(domains: list[str], *, lang: str = "en") -> list[str]:
         return [
             f"Получите или загрузите multi-domain (SAN) сертификат для: {joined}.",
             "Положите fullchain.pem и privkey.pem в "
-            "/var/lib/pasarguard/certs/<domain>/ с правами чтения.",
+            "/var/lib/idontpanel/certs/<domain>/ с правами чтения.",
             "Пропишите UVICORN_SSL_CERTFILE / UVICORN_SSL_KEYFILE в .env и "
             "перезапустите панель + pg-redirect.",
             "Перед выпуском: DNS на этот сервер и свободный порт 80.",
@@ -552,7 +552,7 @@ def manual_cert_guide(domains: list[str], *, lang: str = "en") -> list[str]:
     return [
         f"Obtain or upload a multi-domain (SAN) certificate for: {joined}.",
         "Place fullchain.pem and privkey.pem under "
-        "/var/lib/pasarguard/certs/<domain>/ with read permissions.",
+        "/var/lib/idontpanel/certs/<domain>/ with read permissions.",
         "Set UVICORN_SSL_CERTFILE and UVICORN_SSL_KEYFILE in .env, then restart "
         "the panel and pg-redirect.",
         "Before issuing: point DNS to this server and free port 80.",

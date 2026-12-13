@@ -50,7 +50,7 @@ async def copy_database_universal(
 
     target_path = None
     if target_db == "sqlite":
-        target_path = str(PASARGUARD_DATA / "db.sqlite3")
+        target_path = str(target_conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3"))
 
     reader = create_reader(source_db, reader_path, source_conn)
     writer = create_writer(target_db, target_conn, target_path)

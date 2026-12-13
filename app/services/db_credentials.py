@@ -120,7 +120,10 @@ def build_app_sqlalchemy_url(params: dict) -> str:
     pwd = quote_plus(conn.get("password") or "")
     if target_db == "sqlite":
         path = conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3").as_posix()
-        return f"sqlite+aiosqlite:///{path}"
+        from app.services.env_migration import host_path_to_container_data
+        container_path = host_path_to_container_data(Path(path)) or str(path)
+        container_path = "/" + container_path.lstrip("/")
+        return f"sqlite+aiosqlite:///{container_path}"
     if target_db in ("mysql", "mariadb"):
         user = quote_plus(conn.get("user") or "root")
         host = conn.get("host") or "127.0.0.1"

@@ -174,8 +174,8 @@ def _candidate_host_paths(raw: str) -> list[Path]:
     if text.startswith("/var/lib/marzban/"):
         paths.append(PASARGUARD_DATA / text[len("/var/lib/marzban/") :])
         paths.append(MARZBAN_DATA / text[len("/var/lib/marzban/") :])
-    elif text.startswith("/var/lib/pasarguard/"):
-        paths.append(PASARGUARD_DATA / text[len("/var/lib/pasarguard/") :])
+    elif text.startswith("/var/lib/idontpanel/"):
+        paths.append(PASARGUARD_DATA / text[len("/var/lib/idontpanel/") :])
     elif text.startswith("/opt/marzban/"):
         paths.append(Path("/opt/pasarguard") / text[len("/opt/marzban/") :])
     elif not p.is_absolute():

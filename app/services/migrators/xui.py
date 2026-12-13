@@ -365,7 +365,7 @@ def resolve_xui_schema_db(
         "PasarGuard SQLite schema reference not found. "
         "Expected tools/migrations/x-ui/input-db-pg/db.sqlite3 "
         "(re-run installer to fetch PasarGuard/migrations) "
-        "or a local /var/lib/pasarguard/db.sqlite3."
+        "or a local /var/lib/idontpanel/db.sqlite3."
     )
 
 
@@ -2353,18 +2353,18 @@ class XuiMigrator(BaseMigrator):
             warn_en.append(
                 "Old https:// subscription links are served with a SELF-SIGNED certificate "
                 "(no valid certificate was found). Many clients refuse it — enable Certbot "
-                "with your domain, or put a valid certificate under /var/lib/pasarguard/certs/ "
+                "with your domain, or put a valid certificate under /var/lib/idontpanel/certs/ "
                 "and run the migration again."
             )
             warn_fa.append(
                 "لینک‌های قدیمی https با گواهی SELF-SIGNED سرو می‌شوند (گواهی معتبری پیدا نشد). "
                 "بسیاری از کلاینت‌ها آن را رد می‌کنند — Certbot را با دامنه‌تان فعال کنید یا گواهی "
-                "معتبر را در /var/lib/pasarguard/certs/ بگذارید و مهاجرت را دوباره اجرا کنید."
+                "معتبر را در /var/lib/idontpanel/certs/ بگذارید و مهاجرت را دوباره اجرا کنید."
             )
             warn_ru.append(
                 "Старые https-ссылки обслуживаются с САМОПОДПИСАННЫМ сертификатом. Многие клиенты "
                 "его отклонят — включите Certbot с вашим доменом или положите сертификат в "
-                "/var/lib/pasarguard/certs/ и повторите миграцию."
+                "/var/lib/idontpanel/certs/ и повторите миграцию."
             )
         if certbot_info.get("attempted") and not certbot_info.get("ok"):
             err = (certbot_info.get("error") or "").strip()
@@ -2372,17 +2372,17 @@ class XuiMigrator(BaseMigrator):
                 err = "…" + err[-200:]
             warn_en.append(
                 "Certbot did not issue a certificate — set a multi-domain cert manually "
-                "under /var/lib/pasarguard/certs/. "
+                "under /var/lib/idontpanel/certs/. "
                 + (f"Detail: {err}" if err else ""),
             )
             warn_fa.append(
                 "Certbot سرت صادر نکرد — سرت multi-domain را دستی در "
-                "/var/lib/pasarguard/certs/ بگذارید. "
+                "/var/lib/idontpanel/certs/ بگذارید. "
                 + (f"جزئیات: {err}" if err else ""),
             )
             warn_ru.append(
                 "Certbot не выпустил сертификат — положите multi-domain cert вручную в "
-                "/var/lib/pasarguard/certs/. "
+                "/var/lib/idontpanel/certs/. "
                 + (f"Детали: {err}" if err else ""),
             )
 

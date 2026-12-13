@@ -388,7 +388,7 @@ async function startWizardGoal(goal) {
     return;
   }
 
-  // Restore / migrate require PasarGuard first
+  // Restore / migrate require IDONT-PANEL first
   if (!installed) {
     openNeedPgModal();
     return;
@@ -680,17 +680,17 @@ function applyChooseI18n() {
 }
 
 function defaultInstallGuide() {
-  const command = 'cd /path/to/PasarGuardPro-Complete && sudo bash install.sh';
-  const mk = (db) => command;
+  const commandFor = (db) => 'TMP_DIR="$(mktemp -d)" && curl -fsSL https://codeload.github.com/durwinam/IDONT-PANEL/tar.gz/refs/heads/main | tar -xz -C "$TMP_DIR" && sudo bash "$TMP_DIR/IDONT-PANEL-main/install.sh" --database ' + db + ' && rm -rf "$TMP_DIR"';
+  const mk = (db) => commandFor(db);
   const desc = (db) => ({
-    en: `Install the PasarGuardPro release package and select ${db} during setup.`,
-    fa: `بسته انتشار PasarGuardPro را نصب کنید و هنگام نصب ${db} را انتخاب کنید.`,
-    ru: `Install PasarGuardPro and select ${db} during setup.`,
+    en: `Install the IDONT-PANEL release package and select ${db} during setup.`,
+    fa: `بسته انتشار IDONT-PANEL را نصب کنید و هنگام نصب ${db} را انتخاب کنید.`,
+    ru: `Install IDONT-PANEL and select ${db} during setup.`,
   });
   return {
     docs_url: '',
     github_url: '',
-    owner_temp_key_cmd: 'pasarguard cli generate-temp-key',
+    owner_temp_key_cmd: 'sudo idontpanel cli generate-temp-key',
     ssh_tunnel_cmd: 'ssh -L 8000:localhost:8000 user@serverip',
     commands: {
       timescaledb: { label: { en: 'TimescaleDB (Recommended)', fa: 'TimescaleDB (پیشنهادی)', ru: 'TimescaleDB' }, desc: desc('TimescaleDB'), cmd: mk('timescaledb') },
@@ -733,7 +733,7 @@ function renderInstallCmdList() {
   });
 
   const owner = document.getElementById('pgOwnerKeyCmd');
-  if (owner) owner.textContent = guide.owner_temp_key_cmd || 'pasarguard cli generate-temp-key';
+  if (owner) owner.textContent = guide.owner_temp_key_cmd || 'sudo idontpanel cli generate-temp-key';
   const ssh = document.getElementById('pgSshTunnelCmd');
   if (ssh) ssh.textContent = guide.ssh_tunnel_cmd || 'ssh -L 8000:localhost:8000 user@serverip';
   const docs = document.getElementById('pgDocsLink');
@@ -796,11 +796,11 @@ function renderInstalledSpecs() {
   const ssl = access.ssl === true ? t('pg.specSslYes') : (access.ssl === false ? t('pg.specSslNo') : '—');
   const url = access.login_url || access.dashboard_url || '';
   const rows = [
-    [t('pg.specPath'), '/opt/pasarguard', 'path'],
+    [t('pg.specPath'), '/opt/idontpanel', 'path'],
     [t('pg.specDb'), db, 'text'],
     [t('pg.specPort'), String(port), 'text'],
     [t('pg.specSsl'), ssl, 'text'],
-    [t('pg.specEnv'), '/opt/pasarguard/.env', 'path'],
+    [t('pg.specEnv'), '/opt/idontpanel/.env', 'path'],
     [t('pg.specUrl'), url || '—', url ? 'url' : 'text'],
   ];
   el.innerHTML = rows.map(([label, value, kind]) => {
@@ -1435,7 +1435,7 @@ async function startRestore() {
         upload_id: uploadId,
         confirmed: true,
         force: false,
-        // Destination is always the installed PasarGuard DB
+        // Destination is always the installed IDONT-PANEL DB
         target_db: state.restoreAnalysis.installed_db || undefined,
         accept_experimental: true,
         disable_nodes_after_restore: disableNodes,

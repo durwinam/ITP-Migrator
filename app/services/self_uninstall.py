@@ -1,7 +1,7 @@
 """Self-uninstall ITP-Migrator from the server.
 
 Only the standalone Bridge service and its application directory are removed.
-PasarGuard, PasarGuardPro, Node services, databases, and persistent Bridge state are untouched.
+PasarGuard, IDONT-PANEL, Node services, databases, and persistent Bridge state are untouched.
 """
 
 from __future__ import annotations

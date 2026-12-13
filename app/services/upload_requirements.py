@@ -201,9 +201,9 @@ def get_upload_requirements(
     elif panel_id == "pasarguard":
         upload_mode = "required"
         reason = {
-            "en": "Upload a full backup from the original PasarGuard. It will be migrated into the installed PasarGuardPro destination.",
-            "fa": "بکاپ کامل پنل اصلی PasarGuard را بارگذاری کنید؛ اطلاعات به PasarGuardPro نصب‌شده منتقل می‌شود.",
-            "ru": "Загрузите полную копию оригинального PasarGuard для миграции в установленный PasarGuardPro.",
+            "en": "Upload a full backup from the original PasarGuard. It will be migrated into the installed IDONT-PANEL destination.",
+            "fa": "بکاپ کامل پنل اصلی PasarGuard را بارگذاری کنید؛ اطلاعات به IDONT-PANEL نصب‌شده منتقل می‌شود.",
+            "ru": "Загрузите полную копию оригинального PasarGuard для миграции в установленный IDONT-PANEL.",
         }
         slots = [_slot("bundle_zip", True, exclusive=True)]
 

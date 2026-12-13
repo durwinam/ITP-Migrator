@@ -388,7 +388,7 @@ def sqlite_fs_path_from_url(url: str) -> str | None:
     double-slash path (``//var/...``), which breaks ``sqlite3`` URI mode
     (``file://var/...`` → ``invalid uri authority: var``):
 
-    - ``sqlite+aiosqlite:////var/lib/pasarguard/db.sqlite3`` (4+ slashes, absolute)
+    - ``sqlite+aiosqlite:////var/lib/pasarguard/db.sqlite3`` (container path, absolute)
     - ``sqlite://///var/lib/...`` (extra slash from bad rebuilds)
     - ``sqlite:///relative.db`` (3 slashes, relative)
     - ``sqlite:///var/lib/...`` (3 slashes but absolute-looking — treat as abs)
@@ -553,13 +553,22 @@ def get_pasarguard_target_connection(
     url = read_env_var(text, "SQLALCHEMY_DATABASE_URL") or ""
     parsed = parse_sqlalchemy_url(url, text)
     compose_db = read_compose_db_credentials(text)
+    parsed_sqlite_path = parsed.get("sqlite_path") or defaults["sqlite_path"]
+    if parsed_sqlite_path:
+        normalized_sqlite = str(parsed_sqlite_path).replace("\\", "/")
+        if normalized_sqlite.startswith("/var/lib/pasarguard/"):
+            parsed_sqlite_path = (PASARGUARD_DATA / normalized_sqlite[len("/var/lib/pasarguard/"):]).as_posix()
+        elif normalized_sqlite.startswith("/var/lib/idontpanel/"):
+            parsed_sqlite_path = normalized_sqlite
+        elif not Path(normalized_sqlite).is_absolute():
+            parsed_sqlite_path = (PASARGUARD_DATA / normalized_sqlite).as_posix()
     conn = {
         "user": None,
         "password": None,
         "host": None,
         "port": None,
         "database": None,
-        "sqlite_path": parsed.get("sqlite_path") or defaults["sqlite_path"],
+        "sqlite_path": parsed_sqlite_path,
         "db_type": target_db,
     }
 
@@ -629,7 +638,6 @@ def get_pasarguard_target_connection(
             or defaults["port"]
         )
     elif target_db == "sqlite":
-        conn["sqlite_path"] = parsed.get("sqlite_path") or defaults["sqlite_path"]
         conn["database"] = Path(conn["sqlite_path"]).name
 
     conn["db_type"] = target_db
@@ -719,11 +727,9 @@ def build_db_migration_target_url(
     pwd = quote_plus(conn.get("password") or "password")
     if target_db == "sqlite":
         path = conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3").as_posix()
-        path_s = str(path)
-        if path_s.startswith("/"):
-            path_s = "/" + path_s.lstrip("/")
-            return f"sqlite:///{path_s}"
-        return f"sqlite:///{path_s}"
+        container_path = host_path_to_container_data(Path(path)) or str(path)
+        container_path = "/" + container_path.lstrip("/")
+        return f"sqlite:///{container_path}"
     if target_db in ("mysql", "mariadb"):
         user = quote_plus(conn.get("user") or "root")
         host = conn.get("host") or "127.0.0.1"
@@ -748,10 +754,12 @@ def build_sqlalchemy_url_for_target(
     conn = get_pasarguard_target_connection(target_db, password_override, env_text)
     pwd = quote_plus(conn.get("password") or "password")
     if target_db == "sqlite":
-        path = conn.get("sqlite_path") or "/var/lib/pasarguard/db.sqlite3"
-        # Absolute Unix path → exactly four slashes after scheme (never //var authority)
-        path = "/" + str(path).lstrip("/")
-        return f"sqlite+aiosqlite:///{path}"
+        path = conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3").as_posix()
+        container_path = host_path_to_container_data(Path(path)) or str(path)
+        # The app and migrations run inside the panel container, where the
+        # host /var/lib/idontpanel volume is mounted at /var/lib/pasarguard.
+        container_path = "/" + container_path.lstrip("/")
+        return f"sqlite+aiosqlite:///{container_path}"
     if target_db in ("mysql", "mariadb"):
         user = quote_plus(conn.get("user") or "root")
         host = conn.get("host") or "127.0.0.1"
@@ -938,10 +946,11 @@ def _resolve_ssl_cert_path(path_str: str | None) -> Path | None:
     if not path_str:
         return None
     normalized = path_str.replace("\\", "/")
-    if normalized.startswith("/var/lib/pasarguard/"):
-        host = PASARGUARD_DATA / normalized[len("/var/lib/pasarguard/"):]
-        if host.is_file():
-            return host
+    for container_prefix in ("/var/lib/pasarguard/", "/var/lib/idontpanel/"):
+        if normalized.startswith(container_prefix):
+            host = PASARGUARD_DATA / normalized[len(container_prefix):]
+            if host.is_file():
+                return host
     if normalized.startswith("/opt/pasarguard/"):
         host = PASARGUARD_DIR / normalized[len("/opt/pasarguard/"):]
         if host.is_file():
@@ -968,7 +977,7 @@ def _resolve_ssl_cert_path(path_str: str | None) -> Path | None:
 
 
 def host_path_to_container_data(path: Path) -> str | None:
-    """Convert host file under /var/lib/pasarguard to container path."""
+    """Convert host file under /var/lib/idontpanel to IDONT-PANEL's container path."""
     try:
         rel = path.resolve().relative_to(PASARGUARD_DATA.resolve())
         return f"/var/lib/pasarguard/{rel.as_posix()}"
@@ -1030,7 +1039,7 @@ def align_ssl_env_to_disk(text: str) -> str:
     key = read_env_var(text, "UVICORN_SSL_KEYFILE")
 
     if ssl_cert_files_exist(cert, key):
-        # Normalize to container paths under /var/lib/pasarguard when possible
+        # Normalize to IDONT-PANEL's container paths under /var/lib/pasarguard when possible
         cp = _resolve_ssl_cert_path(cert)
         kp = _resolve_ssl_cert_path(key)
         if cp and kp:
@@ -1204,7 +1213,7 @@ def finalize_pasarguard_env_after_restore(
 
     - Keep every backup key (ports, telegram, subscription, SSL, xray, …)
     - Only rewrite SQLALCHEMY / DB_* / POSTGRES_* / MYSQL_* for the target engine
-    - Remap SSL paths to restored certs under /var/lib/pasarguard/certs
+    - Remap SSL paths to restored certs under the container path /var/lib/pasarguard/certs
     """
     install_url = read_env_var(install_env_snapshot, "SQLALCHEMY_DATABASE_URL") or ""
     if install_url and env_points_to_db(install_env_snapshot, final_db):

@@ -26,7 +26,7 @@ from app.services.pasarguard_ops import (
 HIDDIFY_TEST_GROUP = "hiddify-test"
 HIDDIFY_TEST_INBOUND_TAG = "hiddify-test"
 
-# Executed inside the PasarGuardPro panel image (any DB engine).
+# Executed inside the IDONT-PANEL panel image (any DB engine).
 IMPORT_SCRIPT = r'''
 import asyncio
 import hmac
@@ -642,7 +642,7 @@ async def run_hiddify_user_import(migrator, users: list[dict], work: Path) -> di
             err = err[err.rfind("Traceback"):]
         if "No module named" in err and "app" in err:
             err = (
-                "PasarGuardPro panel Python could not import 'app'. "
+                "IDONT-PANEL panel Python could not import 'app'. "
                 "Tried compose exec -w /code and docker run fallbacks. "
                 f"Detail: {err[-400:]}"
             )

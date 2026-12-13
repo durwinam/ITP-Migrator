@@ -66,7 +66,7 @@ _PANEL_CONFIG_BOOT_BLOCKERS = (
 
 
 def is_panel_config_boot_failure(text: str | Exception | None) -> bool:
-    """True when logs show a PasarGuardPro panel-config boot crash (e.g. SSL), not a DB data failure."""
+    """True when logs show a IDONT-PANEL panel-config boot crash (e.g. SSL), not a DB data failure."""
     low = str(text or "").lower()
     if not low:
         return False
@@ -356,7 +356,7 @@ def compose_file_prefix() -> list[str]:
 
 
 def panel_compose_service() -> str:
-    """Compose service name for the PasarGuardPro panel/backend container."""
+    """Compose service name for the IDONT-PANEL panel/backend container."""
     return resolve_pasarguard_service()
 
 
@@ -2366,7 +2366,10 @@ def build_local_alembic_url(params: dict) -> str:
     if target_db in ("mysql", "mariadb"):
         return f"mysql+asyncmy://{user}:{pwd}@127.0.0.1:{port}/{db}"
     path = conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3").as_posix()
-    return f"sqlite+aiosqlite:///{path}"
+    from app.services.env_migration import host_path_to_container_data
+    container_path = host_path_to_container_data(Path(path)) or str(path)
+    container_path = "/" + container_path.lstrip("/")
+    return f"sqlite+aiosqlite:///{container_path}"
 
 
 def _tcp_port_open(host: str, port: int | str, *, timeout: float = 2.0) -> bool:
@@ -3767,7 +3770,7 @@ async def safe_start_pasarguard(migrator, *, health_max_wait: int | None = None)
             )
             await asyncio.sleep(3)
 
-    migrator.job.log("Starting PasarGuardPro panel...")
+    migrator.job.log("Starting IDONT-PANEL panel...")
     from app.services.multiworker_stack import start_panel_stack
 
     ok, out = await start_panel_stack(migrator.job, force_recreate=True)
@@ -3787,7 +3790,7 @@ async def safe_start_pasarguard(migrator, *, health_max_wait: int | None = None)
         if is_panel_config_boot_failure(e):
             warning = build_panel_boot_warning(e)
             migrator.job.log(
-                "WARNING: data path finished but PasarGuardPro panel did not become "
+                "WARNING: data path finished but IDONT-PANEL panel did not become "
                 f"healthy ({warning.get('kind')}): {warning.get('en')}"
             )
             stash_panel_boot_warning(migrator, warning)

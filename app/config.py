@@ -16,14 +16,14 @@ BACKUP_SECRET_FILE = BACKUP_PANEL_DIR / ".session_secret"
 BACKUP_SETUP_TOKEN_FILE = BACKUP_PANEL_DIR / ".setup_token"
 BACKUP_JOBS_DIR = BACKUP_PANEL_DIR / "jobs"
 
-# PasarGuardPro is always the migration/restore destination. The official
+# IDONT-PANEL is always the migration/restore destination. The official
 # PasarGuard installation is detected separately as a migration source.
 SOURCE_PASARGUARD_DIR = Path(os.environ.get("PG_MIGRATOR_SOURCE_PASARGUARD_DIR", "/opt/pasarguard"))
 SOURCE_PASARGUARD_ENV = SOURCE_PASARGUARD_DIR / ".env"
 SOURCE_PASARGUARD_DATA = Path(os.environ.get("PG_MIGRATOR_SOURCE_PASARGUARD_DATA", "/var/lib/pasarguard"))
 # IDONT-PANEL keeps the upstream container-internal /var/lib/pasarguard
 # layout, but its host-side install/data directories are independently branded.
-# Explicit legacy overrides remain supported for existing PasarGuardPro installs.
+# Explicit legacy overrides remain supported for existing installations.
 PASARGUARD_DIR = Path(os.environ.get(
     "PG_MIGRATOR_IDONT_PANEL_DIR",
     os.environ.get("PG_MIGRATOR_PASARGUARD_DIR", "/opt/idontpanel"),

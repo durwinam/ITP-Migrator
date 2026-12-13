@@ -572,8 +572,8 @@ def _ssl_causes_from_log(sig: _ErrSig) -> tuple[list[str], list[str]]:
         )
     else:
         add(
-            "گواهی SSL بکاپ به `/var/lib/pasarguard/certs` منتقل یا در .env مپ نشده.",
-            "Backup SSL certs were not restored/mapped under `/var/lib/pasarguard/certs`.",
+            "گواهی SSL بکاپ به `/var/lib/idontpanel/certs` منتقل یا در .env مپ نشده.",
+            "Backup SSL certs were not restored/mapped under `/var/lib/idontpanel/certs`.",
         )
     add(
         "پوشه `certs` باید داخل زیپ بکاپ باشد (نه فقط مسیر در .env).",
@@ -764,8 +764,8 @@ def _missing_file_causes_from_log(sig: _ErrSig) -> tuple[list[str], list[str]]:
     else:
         add("بکاپ ناقص است یا مسیر دامپ خراب است.", "Backup is incomplete or dump path is corrupt.")
     add(
-        "مسیر `/var/lib/pasarguard` و محتوای zip بکاپ را بررسی کنید.",
-        "Inspect `/var/lib/pasarguard` and the backup zip contents.",
+        "مسیر `/var/lib/idontpanel` و محتوای zip بکاپ را بررسی کنید.",
+        "Inspect `/var/lib/idontpanel` and the backup zip contents.",
     )
     return fa, en
 
@@ -1862,7 +1862,7 @@ def _official_dump_here(path: Path) -> bool:
 def _find_backup_root(extracted: Path) -> Path:
     """Prefer official co-located .env+dump; otherwise the extract top.
 
-    Third-party bots zip /opt/pasarguard + /var/lib/pasarguard, so .env and the
+    Third-party bots zip /opt/pasarguard + /var/lib/idontpanel, so .env and the
     dump live in different folders. Searching only next to .env misses them.
     """
     env = _find_env(extracted)
@@ -2232,7 +2232,7 @@ def _classify_pasarguard_backup_family(root: Path) -> str:
         or '"product": "idont-panel"' in joined
         or "idont-panel" in joined
     ):
-        # IDONT-PANEL is the branded PasarGuardPro-compatible restore target.
+        # IDONT-PANEL is the branded IDONT-PANEL-compatible restore target.
         return "pasarguardpro"
     if "pasarguard/panel" in joined or "pasarguard/scripts" in joined or '"product": "pasarguard"' in joined:
         return "pasarguard"
@@ -2338,7 +2338,7 @@ def analyze_pasarguard_backup(upload_id: str | None = None, path: str | Path | N
         if not installed:
             ok = False
             warnings.append({
-                "en": "PasarGuardPro is not installed on this server",
+                "en": "IDONT-PANEL is not installed on this server",
                 "fa": "PasarGuard روی این سرور نصب نیست",
                 "ru": "PasarGuard не установлен",
             })
@@ -2358,9 +2358,9 @@ def analyze_pasarguard_backup(upload_id: str | None = None, path: str | Path | N
                 ok = False
                 if installed_db == "sqlite" and db_type != "sqlite":
                     warnings.append({
-                        "en": f"Cannot convert {db_type} → SQLite. Install PasarGuard with MySQL/MariaDB/PostgreSQL/TimescaleDB yourself, then restore.",
-                        "fa": f"نمی‌شود {db_type} را به SQLite تبدیل کرد. خودتان PasarGuard را با دیتابیس سروری نصب کنید، بعد ریستور کنید.",
-                        "ru": f"Нельзя конвертировать {db_type} → SQLite. Установите PasarGuard с серверной БД сами, затем восстановите.",
+                        "en": f"Database conversion {db_type} → SQLite is unavailable for this source format or engine.",
+                        "fa": f"تبدیل دیتابیس {db_type} به SQLite برای این فرمت یا موتور در دسترس نیست.",
+                        "ru": f"Преобразование БД {db_type} → SQLite недоступно для этого формата или движка.",
                     })
                 else:
                     warnings.append({
@@ -2483,20 +2483,20 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
     )
 
     if not is_pasarguard_installed():
-        raise ValueError("PasarGuardPro is not installed as the restore destination")
+        raise ValueError("IDONT-PANEL is not installed as the restore destination")
     upload_id = params.get("upload_id")
     if not upload_id:
         raise ValueError("upload_id required")
     analysis = analyze_pasarguard_backup(upload_id=upload_id)
     if analysis.get("source_family") != "pasarguardpro":
         raise ValueError(
-            "Restore Center accepts only PasarGuardPro backups. Original PasarGuard backups must use Migration Center."
+            "Restore Center accepts only IDONT-PANEL backups. Original PasarGuard backups must use Migration Center."
         )
     if not analysis.get("ok") and not params.get("force"):
         msgs = [w.get("en") for w in analysis.get("warnings") or [] if w.get("en")]
         raise ValueError("; ".join(msgs) or "Backup validation failed")
 
-    # Destination is always the DB already installed on the PasarGuardPro panel
+    # Destination is always the DB already installed on the IDONT-PANEL panel
     target_db = (analysis.get("installed_db") or params.get("target_db") or analysis.get("backup_db") or "").strip()
     backup_db = analysis.get("backup_db")
     if target_db and target_db not in SUPPORTED_RESTORE_DBS:
@@ -2525,7 +2525,7 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
         _restore_jobs.pop(job.job_id, None)
         reason = safety_diagnostics[-1] if safety_diagnostics else "No diagnostic detail was returned."
         raise ValueError(
-            "Restore blocked: a verified pre-restore PasarGuardPro safety backup could not be created. "
+            "Restore blocked: a verified pre-restore IDONT-PANEL safety backup could not be created. "
             f"Reason: {reason}"
         )
     params = {**params, "_pre_restore_backup": safety}
@@ -2542,7 +2542,7 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
             await _run_restore(job, params, analysis)
             if job.status == "success" and (job.result or {}).get("panel_healthy") is False:
                 job.status = "error"
-                job.message = "PasarGuardPro health check failed after restore"
+                job.message = "IDONT-PANEL health check failed after restore"
             if job.status == "error":
                 original_error = job.message or (job.result or {}).get("error") or "restore failed"
                 job.log("Restore failed; starting automatic rollback to the verified pre-restore snapshot...")
@@ -2553,7 +2553,7 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
                         "rolled_back": True,
                         "rollback": rollback,
                     }
-                    job.message = "Restore failed; PasarGuardPro was returned to its pre-restore state."
+                    job.message = "Restore failed; IDONT-PANEL was returned to its pre-restore state."
                     job.log("AUTOMATIC ROLLBACK COMPLETED — pre-restore state recovered.")
                 except Exception as rollback_error:
                     job.result = {
@@ -2574,7 +2574,7 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
 
 
 async def rollback_to_safety_backup(job: MigrationJob, safety: dict, *, reason: str = "operation failed") -> dict:
-    """Restore the verified pre-operation PasarGuardPro bundle after a failed/risky write.
+    """Restore the verified pre-operation IDONT-PANEL bundle after a failed/risky write.
 
     This is deliberately fail-closed: the safety archive must exist, pass SHA/CRC
     verification, contain a Pro marker, and include the pre-operation .env.
@@ -2596,7 +2596,7 @@ async def rollback_to_safety_backup(job: MigrationJob, safety: dict, *, reason: 
         with zipfile.ZipFile(archive, "r") as zf:
             _safe_extract(zf, restore_env_dir, allow_large=_zip_allow_large(archive))
         if _classify_pasarguard_backup_family(restore_env_dir) != "pasarguardpro":
-            raise RuntimeError("Rollback refused: archive is not a PasarGuardPro safety backup")
+            raise RuntimeError("Rollback refused: archive is not a IDONT-PANEL safety backup")
         env_file = _find_env(restore_env_dir)
         if not env_file or not env_file.is_file():
             raise RuntimeError("Rollback refused: safety backup does not contain the original .env")
@@ -2624,10 +2624,10 @@ async def rollback_to_safety_backup(job: MigrationJob, safety: dict, *, reason: 
             "stronger_heal": False,
             "_is_rollback": True,
         }
-        job.log(f"AUTOMATIC ROLLBACK: restoring verified PasarGuardPro snapshot because {reason}.")
+        job.log(f"AUTOMATIC ROLLBACK: restoring verified IDONT-PANEL snapshot because {reason}.")
         rollback_result = await _restore_backup(job, rollback_params, analysis)
         if rollback_result.get("panel_healthy") is False:
-            raise RuntimeError("Rollback data was restored, but PasarGuardPro did not pass its startup health check")
+            raise RuntimeError("Rollback data was restored, but IDONT-PANEL did not pass its startup health check")
         return {
             "success": True,
             "backup_path": str(archive),
@@ -3440,7 +3440,7 @@ def assert_convert_prerequisites(
             raise RuntimeError(
                 f"Cannot convert sqlite → {target_db}: install database password "
                 "is missing (POSTGRES_PASSWORD / MYSQL_ROOT_PASSWORD / DB_PASSWORD). "
-                "Set the install secret in /opt/pasarguard/.env and retry — "
+                "Set the install secret in /opt/idontpanel/.env and retry — "
                 "sqlite backups have no server password."
             )
         raise RuntimeError(
@@ -5101,7 +5101,7 @@ def explain_restore_error(exc: Exception, backup_db: str | None = None, target_d
         _causes(*_alembic_causes_from_log(sig))
     elif "pasarguard failed to start" in low or "did not reach ready state" in low:
         fa = "پنل PasarGuard بعد از ریستور بالا نیامد."
-        en = "PasarGuardPro panel did not start after restore."
+        en = "IDONT-PANEL panel did not start after restore."
         if sig.node_control or "failed to connect node" in low or "stats from node" in low:
             fa = "پنل بالا آمد ولی لاگ نود (controlled by another client) به‌اشتباه به‌عنوان خطای ریستور نشان داده شد."
             en = "Panel was up; node 'controlled by another client' log noise was mistaken for a restore failure."
@@ -6769,7 +6769,7 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
             if is_panel_config_boot_failure(e):
                 panel_boot_warning = build_panel_boot_warning(e)
                 job.log(
-                    "WARNING: restored data verified, but PasarGuardPro panel did not "
+                    "WARNING: restored data verified, but IDONT-PANEL panel did not "
                     f"become healthy ({panel_boot_warning.get('kind')}): "
                     f"{panel_boot_warning.get('en')}"
                 )
@@ -8404,7 +8404,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
     """
     Replace panel assets from backup onto this server.
 
-    Critical: certs/templates/xray go under /var/lib/pasarguard (not /opt/pasarguard),
+    Critical: certs/templates/xray go under /var/lib/idontpanel (not /opt/pasarguard),
     because .env SSL paths are /var/lib/pasarguard/certs/...
     """
     PASARGUARD_DATA.mkdir(parents=True, exist_ok=True)
@@ -8414,7 +8414,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
     certs_src = _find_named_dir(root, "certs")
     if certs_src:
         n = _copy_tree_replace(certs_src, PASARGUARD_DATA / "certs")
-        job.log(f"Restored certs/ → /var/lib/pasarguard/certs/ ({n} files)")
+        job.log(f"Restored certs/ → /var/lib/idontpanel/certs/ ({n} files)")
         restored.append(f"certs:{n}")
     else:
         # Loose pem files anywhere in backup
@@ -8433,7 +8433,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
     templates_src = _find_named_dir(root, "templates")
     if templates_src:
         n = _copy_tree_replace(templates_src, PASARGUARD_DATA / "templates")
-        job.log(f"Restored templates/ → /var/lib/pasarguard/templates/ ({n} files)")
+        job.log(f"Restored templates/ → /var/lib/idontpanel/templates/ ({n} files)")
         restored.append(f"templates:{n}")
         v2ray = PASARGUARD_DATA / "templates" / "v2ray"
         xray = PASARGUARD_DATA / "templates" / "xray"
@@ -8459,7 +8459,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
         text = xray_src.read_text(encoding="utf-8", errors="ignore")
         text = text.replace("/var/lib/marzban", "/var/lib/pasarguard").replace("/opt/marzban", "/opt/pasarguard")
         dest.write_text(text, encoding="utf-8")
-        job.log("Restored xray_config.json → /var/lib/pasarguard/")
+        job.log("Restored xray_config.json → /var/lib/idontpanel/")
         restored.append("xray_config")
 
     # --- full var/lib/pasarguard tree (except db.sqlite3) ---

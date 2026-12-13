@@ -43,7 +43,7 @@ from app.services.auth import (
 )
 from app.config import WEB_PORT
 
-APP_VERSION = "1.5.9"
+APP_VERSION = "1.5.10"
 
 
 @asynccontextmanager
@@ -241,7 +241,7 @@ async def api_info():
     return {
         "version": APP_VERSION,
         "product": "ITP-Migrator",
-        "destination": "PasarGuardPro",
+        "destination": "IDONT-PANEL",
         "destination_path": str(__import__("app.config", fromlist=["PASARGUARD_DIR"]).PASARGUARD_DIR),
         "source_original_pasarguard_path": str(__import__("app.config", fromlist=["SOURCE_PASARGUARD_DIR"]).SOURCE_PASARGUARD_DIR),
         "server_ip": _server_ip(),
@@ -320,9 +320,9 @@ async def api_convert_check(source_db: str, target_db: str):
         "source_db": source_db,
         "target_db": target_db,
         "reason": None if ok else (
-            "Cannot convert non-SQLite databases to SQLite. Install PasarGuard with the target engine, then restore."
-            if target_db == "sqlite" and source_db != "sqlite"
-            else "Unsupported conversion"
+            "Unsupported database engine. Supported engines: SQLite, MySQL, MariaDB, PostgreSQL, and TimescaleDB."
+            if source_db not in DATABASE_TYPES or target_db not in DATABASE_TYPES
+            else "The selected source and target database engines cannot be converted."
         ),
     }
 
@@ -335,9 +335,9 @@ async def api_pasarguard_restore_analyze(upload_id: str):
             result["restore_allowed"] = False
             result["ok"] = False
             result.setdefault("warnings", []).append({
-                "en": "Restore Center accepts only PasarGuardPro backups. For original PasarGuard, use Migration Center.",
-                "fa": "بخش ریستور فقط بکاپ PasarGuardPro را می‌پذیرد. برای بکاپ پنل اصلی از مرکز مهاجرت استفاده کنید.",
-                "ru": "Restore Center принимает только копии PasarGuardPro. Для оригинального PasarGuard используйте Migration Center.",
+                "en": "Restore Center accepts only IDONT-PANEL backups. For original PasarGuard, use Migration Center.",
+                "fa": "بخش ریستور فقط بکاپ IDONT-PANEL را می‌پذیرد. برای بکاپ پنل اصلی از مرکز مهاجرت استفاده کنید.",
+                "ru": "Restore Center принимает только резервные копии IDONT-PANEL. Для оригинального PasarGuard используйте Migration Center.",
             })
         else:
             result["restore_allowed"] = True
@@ -387,7 +387,7 @@ async def api_pasarguard_restore(req: PasarguardRestoreRequest):
         analysis = analyze_pasarguard_backup(upload_id=req.upload_id)
         if analysis.get("source_family") != "pasarguardpro":
             raise ValueError(
-                "Restore Center accepts only PasarGuardPro backups. Original PasarGuard backups must use Migration Center."
+                "Restore Center accepts only IDONT-PANEL backups. Original PasarGuard backups must use Migration Center."
             )
         job = await start_pasarguard_restore(req.model_dump())
     except PanelJobAlreadyRunning as e:
@@ -507,8 +507,8 @@ async def api_bridge_safety_check():
     checks = []
     def add(name, ok, detail): checks.append({"name": name, "ok": bool(ok), "detail": str(detail)})
     add("root", os.geteuid() == 0, f"uid={os.geteuid()}")
-    add("Pro directory", PASARGUARD_DIR.is_dir(), PASARGUARD_DIR)
-    add("Pro .env", PASARGUARD_ENV.is_file(), PASARGUARD_ENV)
+    add("IDONT-PANEL directory", PASARGUARD_DIR.is_dir(), PASARGUARD_DIR)
+    add("IDONT-PANEL .env", PASARGUARD_ENV.is_file(), PASARGUARD_ENV)
     add("Docker", is_docker_running(), "Docker daemon availability")
     add("Compose files", bool(compose_file_prefix()) or any((PASARGUARD_DIR / n).is_file() for n in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")), compose_file_prefix())
     add("Database type", bool(get_pasarguard_db_type()), get_pasarguard_db_type() or "not detected")
@@ -519,7 +519,7 @@ async def api_bridge_safety_check():
             add(f"{name} storage", os.access(path, os.W_OK), f"{path}; free={free // (1024*1024)} MiB")
         except Exception as exc:
             add(f"{name} storage", False, f"{path}: {exc}")
-    add("PasarGuardPro detected", is_pasarguard_installed(), PASARGUARD_DIR)
+    add("IDONT-PANEL detected", is_pasarguard_installed(), PASARGUARD_DIR)
     return {"ok": all(x["ok"] for x in checks), "checks": checks}
 
 

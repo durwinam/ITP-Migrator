@@ -332,7 +332,7 @@ def build_runtime_config(
     cert_pem, key_pem = _as_pem_pair(ssl_cert, ssl_key)
     from app.config import PASARGUARD_ENV
 
-    env_path = (pasarguard_env or str(PASARGUARD_ENV)).strip() or "/opt/pasarguard/.env"
+    env_path = (pasarguard_env or str(PASARGUARD_ENV)).strip() or "/opt/idontpanel/.env"
 
     _ensure_pg_redirect_importable()
     try:

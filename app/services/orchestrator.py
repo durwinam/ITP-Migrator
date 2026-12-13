@@ -111,7 +111,7 @@ async def start_migration(params: dict, on_log: Callable | None = None) -> Migra
         _active_jobs.pop(job.job_id, None)
         reason = safety_diagnostics[-1] if safety_diagnostics else "No diagnostic detail was returned."
         raise RuntimeError(
-            "Migration blocked: a verified pre-migration PasarGuardPro safety backup could not be created. "
+            "Migration blocked: a verified pre-migration IDONT-PANEL safety backup could not be created. "
             f"Reason: {reason}"
         )
     write_incomplete_job_marker(
@@ -143,7 +143,7 @@ async def start_migration(params: dict, on_log: Callable | None = None) -> Migra
                     "Migration data finished with panel boot warning: "
                     f"{warn.get('kind') or 'panel_config'}"
                 )
-                raise RuntimeError("PasarGuardPro health check failed after migration; automatic rollback required")
+                raise RuntimeError("IDONT-PANEL health check failed after migration; automatic rollback required")
             elif "panel_healthy" not in result:
                 result["panel_healthy"] = True
             if safety:
@@ -165,7 +165,7 @@ async def start_migration(params: dict, on_log: Callable | None = None) -> Migra
                     rollback_result = await rollback_to_safety_backup(
                         job, safety, reason=str(e) or "migration failed",
                     )
-                    job.log("AUTOMATIC ROLLBACK COMPLETED — PasarGuardPro returned to its pre-migration state.")
+                    job.log("AUTOMATIC ROLLBACK COMPLETED — IDONT-PANEL returned to its pre-migration state.")
                 except Exception as rb_exc:
                     rollback_error = str(rb_exc)
                     job.log(f"CRITICAL: automatic rollback failed: {rb_exc}")

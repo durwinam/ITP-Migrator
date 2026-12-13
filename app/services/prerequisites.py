@@ -127,7 +127,7 @@ def _resource_status() -> dict:
 
 
 def is_pasarguard_installed() -> bool:
-    """Whether the PasarGuardPro destination is installed."""
+    """Whether the IDONT-PANEL destination is installed."""
     return PASARGUARD_DIR.exists() and PASARGUARD_ENV.exists()
 
 
@@ -295,13 +295,13 @@ def check_prerequisites(panel_id: str, marzban_mode: str | None = None, upload_i
     if prereq.pasarguard_required:
         checks.append({
             "id": "pasarguard",
-            "label": {"en": "PasarGuardPro installed", "fa": "PasarGuardPro نصب شده", "ru": "PasarGuardPro установлен"},
+            "label": {"en": "IDONT-PANEL installed", "fa": "IDONT-PANEL نصب شده", "ru": "IDONT-PANEL установлен"},
             "ok": pg_installed,
             "required_before": prereq.pasarguard_required_before,
             "detail": {
-                "en": f"Install PasarGuardPro first at {PASARGUARD_DIR}" if not pg_installed else f"Found at {PASARGUARD_DIR}",
-                "fa": "ابتدا PasarGuardPro را نصب کنید" if not pg_installed else f"نصب در {PASARGUARD_DIR}",
-                "ru": "Сначала установите PasarGuardPro" if not pg_installed else f"Найден в {PASARGUARD_DIR}",
+                "en": f"Install IDONT-PANEL first at {PASARGUARD_DIR}" if not pg_installed else f"Found at {PASARGUARD_DIR}",
+                "fa": "ابتدا IDONT-PANEL را نصب کنید" if not pg_installed else f"نصب در {PASARGUARD_DIR}",
+                "ru": "Сначала установите IDONT-PANEL" if not pg_installed else f"Найден в {PASARGUARD_DIR}",
             },
         })
     elif pg_installed and panel_id == "marzban" and marzban_installed:
@@ -320,7 +320,7 @@ def check_prerequisites(panel_id: str, marzban_mode: str | None = None, upload_i
     if panel_id == "marzban":
         checks.append({
             "id": "pasarguard_installed",
-            "label": {"en": "PasarGuardPro installed", "fa": "PasarGuardPro نصب شده", "ru": "PasarGuardPro установлен"},
+            "label": {"en": "IDONT-PANEL installed", "fa": "IDONT-PANEL نصب شده", "ru": "IDONT-PANEL установлен"},
             "ok": pg_installed,
             "detail": {
                 "en": f"Found at {PASARGUARD_DIR}" if pg_installed else "Install PasarGuard manually before migration",

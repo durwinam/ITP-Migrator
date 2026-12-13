@@ -41,9 +41,6 @@ def migration_strategy(source_db: str, target_db: str) -> str:
         return "same_db"
     if source_db not in SUPPORTED_ENGINES or target_db not in SUPPORTED_ENGINES:
         return "unsupported"
-    # Never convert non-SQLite → SQLite (destination must already be a server DB)
-    if target_db == "sqlite" and source_db != "sqlite":
-        return "unsupported"
     return "two_phase"
 
 
@@ -99,9 +96,46 @@ async def _snapshot_target_before_wipe(migrator, target_db: str) -> Path | None:
     import asyncio
     from datetime import datetime, timezone
 
-    if target_db == "sqlite":
-        return None
     conn = get_target_connection(migrator.params)
+    if target_db == "sqlite":
+        import sqlite3
+        from datetime import datetime, timezone
+
+        raw_path = conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3").as_posix()
+        db_path = Path(raw_path)
+        if not db_path.exists():
+            return None
+        BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        job_id = getattr(getattr(migrator, "job", None), "job_id", "job") or "job"
+        snapshot = BACKUP_DIR / f"phase2-prewipe-{job_id}-{stamp}.sqlite3"
+        # SQLite WAL may contain committed pages not yet checkpointed into the main
+        # file. Use the SQLite backup API instead of copying db/wal files separately.
+        source = sqlite3.connect(str(db_path))
+        destination = sqlite3.connect(str(snapshot))
+        try:
+            source.backup(destination)
+            destination.commit()
+        finally:
+            destination.close()
+            source.close()
+        probe = sqlite3.connect(str(snapshot))
+        try:
+            has_schema = probe.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1"
+            ).fetchone() is not None
+        finally:
+            probe.close()
+        if not has_schema:
+            snapshot.unlink(missing_ok=True)
+            migrator.job.log("Existing SQLite target has no application tables; no pre-wipe snapshot is needed")
+            return None
+        if snapshot.stat().st_size < 100:
+            snapshot.unlink(missing_ok=True)
+            raise RuntimeError("SQLite pre-wipe snapshot is unexpectedly small; refusing to wipe target")
+        migrator._phase2_prewipe_snapshot = str(snapshot)
+        migrator.job.log(f"Phase2 SQLite pre-wipe snapshot saved ({snapshot.stat().st_size} bytes) → {snapshot}")
+        return snapshot
     service = resolve_db_service(target_db)
     if not service:
         return None
@@ -179,15 +213,16 @@ async def _reset_target_schema(migrator, target_db: str) -> None:
     import asyncio
 
     if target_db == "sqlite":
-        path = PASARGUARD_DATA / "db.sqlite3"
-        # Keep intermediate data on a side copy if it is the current file
-        if path.exists():
-            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-            side = BACKUP_DIR / "phase2-intermediate.sqlite3"
-            shutil.copy2(path, side)
-            path.unlink()
-            migrator.job.log(f"Moved intermediate SQLite aside → {side}")
-            migrator._phase2_sqlite_intermediate = str(side)
+        conn = get_target_connection(migrator.params)
+        path = Path(conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3").as_posix())
+        # Snapshot the live destination before removing it. The snapshot is created
+        # with SQLite's backup API in _snapshot_target_before_wipe().
+        await _snapshot_target_before_wipe(migrator, target_db)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for candidate in (path, Path(str(path) + "-wal"), Path(str(path) + "-shm")):
+            if candidate.exists():
+                candidate.unlink()
+        migrator.job.log(f"Prepared clean SQLite target at {path}")
         return
 
     conn = get_target_connection(migrator.params)
@@ -389,6 +424,40 @@ async def _prepare_target_for_migration(migrator, target_db: str) -> None:
     )
 
     await _ensure_db_running(migrator, target_db)
+    if target_db == "sqlite":
+        # SQLite is an embedded file, not a Compose service. Do not send it through
+        # resolve_live_admin_connection(), which only probes server DB containers.
+        # Resolve the exact path from the installed IDONT-PANEL .env and carry it
+        # through every later schema/copy step.
+        from pathlib import Path
+        from app.services.db_auth import migration_params_from_connection
+
+        sqlite_conn = get_target_connection(migrator.params)
+        sqlite_path = Path(
+            sqlite_conn.get("sqlite_path") or (PASARGUARD_DATA / "db.sqlite3").as_posix()
+        )
+        sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+        sqlite_admin = {
+            "db_type": "sqlite",
+            "sqlite_path": str(sqlite_path),
+            "database": sqlite_path.name,
+            "user": None,
+            "password": None,
+            "host": None,
+            "port": None,
+        }
+        source_db = (
+            migrator.params.get("source_db")
+            or migrator.params.get("source_db_type")
+            or "sqlite"
+        )
+        migrator.params = migration_params_from_connection(
+            source_db, target_db, sqlite_admin,
+        )
+        migrator.params["_auto_db_credentials"] = True
+        migrator.job.log(f"SQLite target resolved from IDONT-PANEL .env: {sqlite_path}")
+        return
+
     # Restore convert already probed with install-snapshot credentials — reuse them.
     # Re-reading the merged backup .env often loses MYSQL_ROOT / confuses POSTGRES_*.
     existing = migrator.params.get("_resolved_target_conn")

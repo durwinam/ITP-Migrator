@@ -1,7 +1,7 @@
 # ITP-Migrator
 
-**Version:** `v1.5.9`
-Standalone migration and recovery utility for supported PasarGuardPro migration sources.
+**Version:** `v1.5.10`
+Standalone migration and recovery utility for supported IDONT-PANEL migration sources.
 
 <p align="center">
   <a href="README.md">فارسی</a> · <b>English</b> · <a href="README.ru.md">Русский</a>
@@ -37,10 +37,10 @@ sudo bash install.sh uninstall
 
 ## Features
 
-- Migration of supported original PasarGuard backups into a PasarGuardPro destination.
+- Migration of supported original PasarGuard backups into an IDONT-PANEL destination.
 - Supported migration adapters include Marzban, Sanaei / 3x-ui and Hiddify, subject to adapter coverage.
-- Restore Center accepts only archives identified as PasarGuardPro backups; original PasarGuard backups must use Migration Center.
-- SQLite, MySQL, MariaDB, PostgreSQL and TimescaleDB where supported by the relevant adapter/restore path.
+- Restore Center accepts only archives identified as IDONT-PANEL backups; original PasarGuard backups must use Migration Center.
+- All 25 source/target pairings among IDONT-PANEL's supported SQLite, MySQL, MariaDB, PostgreSQL and TimescaleDB engines, including server-database to SQLite conversion.
 - Archive and database preflight validation before execution.
 - A verified destination safety backup is required before modifying operations.
 - Operations are blocked when the safety backup fails or storage is insufficient.
@@ -68,8 +68,8 @@ The product name is **ITP-Migrator**. The following legacy identifiers are inten
 | Persistent state | `/var/lib/pgp-bridge` |
 | Safety archive directory | `/var/backups/pgp-bridge` |
 | Original PasarGuard source | `/opt/pasarguard` |
-| PasarGuardPro destination | `/opt/pasarguardpro` |
-| PasarGuardPro data | `/var/lib/pasarguardpro` |
+| IDONT-PANEL destination | `/opt/idontpanel` |
+| IDONT-PANEL data | `/var/lib/idontpanel` |
 | systemd service | `pgp-bridge` |
 | Web port | Random free TCP port per install/update unless explicitly selected |
 

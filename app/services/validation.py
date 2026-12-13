@@ -58,9 +58,9 @@ def validate_migration(params: dict) -> dict:
     from app.panels import can_convert_databases
     if source_db and target_db and source_db != target_db and not can_convert_databases(source_db, target_db):
         errors.append(_msg(
-            f"Cannot convert {source_db} → {target_db}. Non-SQLite engines cannot become SQLite.",
-            f"تبدیل {source_db} → {target_db} ممکن نیست. موتور غیر SQLite نمی‌تواند به SQLite برود.",
-            f"Нельзя конвертировать {source_db} → {target_db}. В SQLite только из SQLite.",
+            f"Cannot convert {source_db} → {target_db}. One or both database engines are unsupported.",
+            f"تبدیل {source_db} → {target_db} ممکن نیست؛ یکی از موتورهای دیتابیس پشتیبانی نمی‌شود.",
+            f"Нельзя конвертировать {source_db} → {target_db}: одна из СУБД не поддерживается.",
         ))
 
     bundle_status = get_bundle_status(bundle_id) if bundle_id else None
@@ -81,9 +81,9 @@ def validate_migration(params: dict) -> dict:
     elif panel_id == "pasarguard":
         if not upload_path:
             errors.append(_msg(
-                "A full original PasarGuard backup is required for migration to PasarGuardPro",
-                "برای مهاجرت به PasarGuardPro بارگذاری بکاپ کامل PasarGuard اصلی الزامی است",
-                "Для миграции в PasarGuardPro требуется полная копия оригинального PasarGuard",
+                "A full original PasarGuard backup is required for migration to IDONT-PANEL",
+                "برای مهاجرت به IDONT-PANEL بارگذاری بکاپ کامل PasarGuard اصلی الزامی است",
+                "Для миграции в IDONT-PANEL требуется полная копия оригинального PasarGuard",
             ))
         elif upload_analysis and not upload_analysis.get("backup_ok"):
             errors.append(_msg("The uploaded archive is not a valid panel backup", "آرشیو بارگذاری‌شده بکاپ معتبر پنل نیست", "Архив не является корректной копией панели"))
@@ -96,7 +96,7 @@ def validate_migration(params: dict) -> dict:
         errors.extend(validate_db_credentials(params, "target"))
     elif panel_id == "hiddify" and not is_pasarguard_installed():
         errors.append(_msg(
-            "PasarGuardPro must be installed first",
+            "IDONT-PANEL must be installed first",
             "ابتدا PasarGuard را نصب کنید",
             "Сначала установите PasarGuard",
         ))
@@ -182,7 +182,7 @@ def _validate_marzban(source_db, target_db, upload_path, upload_analysis=None, b
 def _validate_xui(upload_path, bundle_status=None) -> list:
     errors = []
     if not is_pasarguard_installed():
-        errors.append(_msg("PasarGuardPro must be installed first", "ابتدا PasarGuard را نصب کنید", "Сначала установите PasarGuard"))
+        errors.append(_msg("IDONT-PANEL must be installed first", "ابتدا PasarGuard را نصب کنید", "Сначала установите PasarGuard"))
     has_db = find_xui_db() or upload_path or (bundle_status and bundle_status.get("complete"))
     if not has_db:
         errors.append(_msg("x-ui.db not found — upload backup", "x-ui.db یافت نشد — بکاپ آپلود کنید", "x-ui.db не найден — загрузите копию"))
@@ -193,7 +193,7 @@ def _validate_hiddify(upload_path, bundle_status=None, upload_analysis=None) -> 
     errors = []
     if not is_pasarguard_installed():
         errors.append(_msg(
-            "PasarGuardPro must be installed first",
+            "IDONT-PANEL must be installed first",
             "ابتدا PasarGuard را نصب کنید",
             "Сначала установите PasarGuard",
         ))

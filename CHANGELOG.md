@@ -1,8 +1,15 @@
 # Changelog
 
+## 1.5.10
+- Enable every supported IDONT-PANEL source-to-target database pairing, including MySQL/MariaDB/PostgreSQL/TimescaleDB → SQLite.
+- Resolve SQLite as an embedded target from the installed IDONT-PANEL `SQLALCHEMY_DATABASE_URL`; do not attempt Docker-service credential probing for SQLite.
+- Preserve the exact installed SQLite target path in schema creation and universal copy. Map the host `/var/lib/idontpanel` volume to IDONT-PANEL's container-internal `/var/lib/pasarguard` path for Alembic and panel configuration.
+- Create a WAL-safe SQLite pre-wipe snapshot with SQLite's backup API before replacing an existing target database.
+- Rebrand the migration wizard's destination, install guide, owner CLI command, target paths, and localized destination labels to IDONT-PANEL.
+
 ## 1.5.9
-- Align default destination paths and installer service environment with IDONT-PANEL 0.6.1 (`/opt/idontpanel`, `/var/lib/idontpanel`), while preserving legacy PasarGuardPro overrides.
-- Recognize IDONT-PANEL backup bundles as PasarGuardPro-compatible restore archives.
+- Align default destination paths and installer service environment with IDONT-PANEL 0.6.1 (`/opt/idontpanel`, `/var/lib/idontpanel`), while preserving legacy IDONT-PANEL overrides.
+- Recognize IDONT-PANEL backup bundles as IDONT-PANEL-compatible restore archives.
 - Preserve IDONT-specific environment settings and the installed encryption key when restoring older source backups.
 - Overlay backup certificates/templates without deleting destination-only files.
 - Include IDONT-specific admin host preferences, node inbound policies, WARP profiles, and node usage detail tables in compatible database transfers/restores.

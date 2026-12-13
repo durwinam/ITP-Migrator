@@ -26,7 +26,7 @@ class PasarguardDbMigrator(BaseMigrator):
         self.job.set_progress(5, "Checking PasarGuard installation...")
 
         if not PASARGUARD_DIR.exists():
-            raise RuntimeError("PasarGuardPro is not installed on this server")
+            raise RuntimeError("IDONT-PANEL is not installed on this server")
 
         install_env_snapshot = (
             PASARGUARD_ENV.read_text(encoding="utf-8", errors="ignore")

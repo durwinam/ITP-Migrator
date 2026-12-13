@@ -1390,7 +1390,7 @@ def _create_backup_into(job_id: str, *, trigger: str) -> dict:
     staging: Path | None = None
     try:
         if not is_pasarguard_installed():
-            raise RuntimeError("PasarGuardPro is not installed on this server")
+            raise RuntimeError("IDONT-PANEL is not installed on this server")
         if not PASARGUARD_ENV.is_file():
             raise RuntimeError("PasarGuard .env not found")
 

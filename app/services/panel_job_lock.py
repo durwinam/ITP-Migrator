@@ -230,7 +230,7 @@ def try_pre_restore_backup(log_fn=None) -> dict[str, Any] | None:
         from app.services.prerequisites import is_pasarguard_installed
 
         if not is_pasarguard_installed():
-            _log("Pre-restore safety backup skipped: PasarGuardPro is not installed")
+            _log("Pre-restore safety backup skipped: IDONT-PANEL is not installed")
             return None
     except Exception as exc:
         _log(f"Pre-restore safety backup skipped: {exc}")

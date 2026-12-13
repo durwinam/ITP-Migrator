@@ -1,6 +1,6 @@
 <div dir="rtl" align="right">
 
-> 🛡️ **`v1.5.9`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی
+> 🛡️ **`v1.5.10`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی
 > ⚠️ پیش از هر مهاجرت یا Restore، از مقصد بکاپ کامل بگیرید. عملیات تغییردهنده تا زمان ساخت و تأیید بکاپ ایمنی مسدود می‌ماند.
 
 <p align="center">
@@ -12,14 +12,14 @@
 <p align="center">
   <a href="https://github.com/durwinam/ITP-Migrator"><img src="https://img.shields.io/badge/GitHub-ITP--Migrator-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
   <a href="https://t.me/idontproject"><img src="https://img.shields.io/badge/Telegram-idontproject-26A5E4?style=for-the-badge&logo=telegram" alt="Telegram"></a>
-  <img src="https://img.shields.io/badge/Version-v1.5.9-16a34a?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.5.10-16a34a?style=for-the-badge" alt="Version">
 </p>
 
 <div dir="rtl" align="center">
 
 # 🛡️ ITP-Migrator
 
-### ابزار مستقل مهاجرت و بازیابی برای PasarGuardPro
+### ابزار مستقل مهاجرت و بازیابی برای IDONT-PANEL
 
 </div>
 
@@ -29,7 +29,7 @@
 
 ## ✨ معرفی
 
-**ITP-Migrator** یک ابزار مستقل برای مهاجرت اطلاعات پنل‌های پشتیبانی‌شده به PasarGuardPro و بازیابی بکاپ‌های معتبر PasarGuardPro است. این پروژه با رابط وب و Backend مبتنی بر FastAPI اجرا می‌شود و سرویس نصب آن از سرویس‌های Panel و Node مستقل است.
+**ITP-Migrator** یک ابزار مستقل برای مهاجرت اطلاعات پنل‌های پشتیبانی‌شده به IDONT-PANEL و بازیابی بکاپ‌های معتبر IDONT-PANEL است. این پروژه با رابط وب و Backend مبتنی بر FastAPI اجرا می‌شود و سرویس نصب آن از سرویس‌های Panel و Node مستقل است.
 
 این پروژه برگرفته‌شده از **[PGClockMG](https://github.com/Mrclocks/PGClockMG)**، اثر **Mrclocks (Hamidreza Taghizadeh)** است. ساختار و بخش‌های اقتباس‌شده با حفظ انتساب اثر اصلی ارائه می‌شوند؛ توسعه و یکپارچه‌سازی اختصاصی ITP-Migrator توسط **Durwinam** انجام شده است. جزئیات حقوق و مجوز در فایل `LICENSE` آمده است.
 
@@ -85,11 +85,11 @@ sudo bash install.sh uninstall
 
 ## 🧭 قابلیت‌ها
 
-- ✅ مهاجرت بکاپ PasarGuard اصلی به مقصد PasarGuardPro
+- ✅ مهاجرت بکاپ PasarGuard اصلی به مقصد IDONT-PANEL
 - ✅ مهاجرت منابع پشتیبانی‌شدهٔ Marzban، ثنایی / 3x-ui و Hiddify
-- ✅ Restore Center فقط برای بکاپ‌هایی که به‌عنوان بکاپ PasarGuardPro شناسایی شوند
+- ✅ Restore Center فقط برای بکاپ‌هایی که به‌عنوان بکاپ IDONT-PANEL شناسایی شوند
 - ✅ جلوگیری از Restore مستقیم بکاپ PasarGuard اصلی؛ این بکاپ‌ها از مسیر Migration وارد می‌شوند
-- ✅ پشتیبانی از SQLite، MySQL، MariaDB، PostgreSQL و TimescaleDB در مسیرهایی که Adapter مربوط پشتیبانی می‌کند
+- ✅ تبدیل کامل بین تمام ۲۵ ترکیب مبدأ/مقصد از موتورهای پشتیبانی‌شدهٔ IDONT-PANEL: SQLite، MySQL، MariaDB، PostgreSQL و TimescaleDB؛ از جمله دیتابیس سروری به SQLite
 - ✅ بررسی سلامت آرشیو و اعتبارسنجی دیتابیس پیش از اجرا
 - ✅ ساخت و تأیید بکاپ ایمنی مقصد پیش از هر عملیات تغییردهنده
 - ✅ توقف عملیات در صورت شکست بکاپ ایمنی یا کمبود فضای لازم
@@ -116,8 +116,8 @@ sudo bash install.sh uninstall
 | برنامه | `/opt/pgp-bridge` |
 | داده‌های پایدار | `/var/lib/pgp-bridge` |
 | منبع PasarGuard | `/opt/pasarguard` |
-| مقصد PasarGuardPro | `/opt/pasarguardpro` |
-| داده‌های مقصد Pro | `/var/lib/pasarguardpro` |
+| مقصد IDONT-PANEL | `/opt/idontpanel` |
+| داده‌های مقصد Pro | `/var/lib/idontpanel` |
 | سرویس systemd | `pgp-bridge` |
 | پورت وب | تصادفی و آزاد در هر نصب/به‌روزرسانی؛ امکان تعیین دستی پورت وجود دارد |
 
@@ -143,7 +143,7 @@ sudo ITP_MIGRATOR_PUBLIC_HOST=YOUR_PUBLIC_IP bash install.sh update
 ## 🛡️ ایمنی و محدودیت‌ها
 
 - PasarGuard اصلی به‌عنوان منبع، توسط نصب‌کنندهٔ ITP-Migrator حذف نمی‌شود.
-- مقصد مهاجرت PasarGuardPro است.
+- مقصد مهاجرت IDONT-PANEL است.
 - بکاپ PasarGuard اصلی برای Restore مستقیم پذیرفته نمی‌شود و باید از Migration Center استفاده شود.
 - تا زمانی که بکاپ ایمنی مقصد با موفقیت ساخته و تأیید نشود، عملیات تغییردهنده فعال نخواهد شد.
 - محدودهٔ انتقال هر پنل تابع داده‌های موجود در بکاپ و قابلیت Adapter همان پنل است؛ اطلاعاتی که منبع ارائه نمی‌کند قابل بازیابی نیست.

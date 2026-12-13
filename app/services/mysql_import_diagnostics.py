@@ -254,7 +254,7 @@ def classify_mysql_import_failure(
             "auth",
             exit_code,
             f"MySQL/MariaDB rejected credentials during dump import (exit {exit_code}).",
-            "Verify MYSQL_ROOT_PASSWORD / DB user against /opt/pasarguard/.env "
+            "Verify MYSQL_ROOT_PASSWORD / DB user against /opt/idontpanel/.env "
             "and that the compose mysql/mariadb service is the one being targeted.",
         )
 

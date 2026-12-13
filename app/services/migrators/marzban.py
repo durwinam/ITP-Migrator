@@ -1,4 +1,4 @@
-"""Marzban → PasarGuardPro migration (fresh install only — PasarGuard must be pre-installed)."""
+"""Marzban → IDONT-PANEL migration (fresh install only — PasarGuard must be pre-installed)."""
 
 import asyncio
 import shutil
@@ -59,7 +59,7 @@ class MarzbanDataLandingError(RuntimeError):
 
 
 class MarzbanMigrator(BaseMigrator):
-    """Marzban → PasarGuardPro (fresh install only — PasarGuard must be pre-installed)."""
+    """Marzban → IDONT-PANEL (fresh install only — PasarGuard must be pre-installed)."""
 
     async def run(self, params: dict) -> dict:
         source_db = params["source_db"]
@@ -83,7 +83,7 @@ class MarzbanMigrator(BaseMigrator):
             self.params["disable_nodes_after_migrate"] = True
         if params.get("disable_nodes_after_migrate"):
             self.job.log("Optimization: disable nodes after Marzban migration (default on)")
-        self.job.set_progress(5, "Starting Marzban → PasarGuardPro migration...")
+        self.job.set_progress(5, "Starting Marzban → IDONT-PANEL migration...")
 
         return await self._migrate(
             source_db, target_db, upload_path, marzban_exists, upload_work_dir,
@@ -163,7 +163,7 @@ class MarzbanMigrator(BaseMigrator):
 
         if not PASARGUARD_DIR.exists():
             raise RuntimeError(
-                "PasarGuardPro must be installed manually before migration. "
+                "IDONT-PANEL must be installed manually before migration. "
                 "Run the PasarGuard installer first."
             )
 
@@ -199,7 +199,7 @@ class MarzbanMigrator(BaseMigrator):
         extra_data_dir: Path | None,
         install_env_snapshot: str,
     ) -> None:
-        """Marzban SQLite → any target via PasarGuard SQLite upgrade + restore-grade convert."""
+        """Marzban SQLite → any installed target via IDONT-PANEL schema upgrade and copy."""
         self.job.set_progress(35, "Landing Marzban SQLite into PasarGuard...")
         await self._force_env_sqlite(install_env_snapshot)
         dest = PASARGUARD_DATA / "db.sqlite3"
@@ -251,16 +251,8 @@ class MarzbanMigrator(BaseMigrator):
         extra_data_dir: Path | None,
         install_env_snapshot: str,
     ) -> None:
-        """Marzban MySQL/MariaDB → target with panel-boot upgrade + restore-grade convert."""
+        """Marzban MySQL/MariaDB → any installed target engine with panel-boot upgrade."""
         same_family = soft_db_family(source_db, target_db) or source_db == target_db
-
-        # Defense in depth: validation already blocks this, but fail early with a clear
-        # message if called directly (migration_strategy would return unsupported late).
-        if target_db == "sqlite" and source_db != "sqlite":
-            raise RuntimeError(
-                f"Cannot convert Marzban {source_db} → sqlite. "
-                "Install PasarGuard with MySQL/MariaDB/PostgreSQL/TimescaleDB, then retry."
-            )
 
         if same_family:
             await self._update_env_paths(source_db, target_db)

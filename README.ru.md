@@ -1,7 +1,7 @@
 # ITP-Migrator
 
-**Версия:** `v1.5.9`
-Самостоятельная утилита миграции и восстановления для поддерживаемых источников PasarGuardPro.
+**Версия:** `v1.5.10`
+Самостоятельная утилита миграции и восстановления для поддерживаемых источников IDONT-PANEL.
 
 <p align="center">
   <a href="README.md">فارسی</a> · <a href="README.en.md">English</a> · <b>Русский</b>
@@ -37,10 +37,10 @@ sudo bash install.sh uninstall
 
 ## Возможности
 
-- Миграция поддерживаемых резервных копий оригинального PasarGuard в целевой PasarGuardPro.
+- Миграция поддерживаемых резервных копий оригинального PasarGuard в целевой IDONT-PANEL.
 - Поддерживаемые адаптеры включают Marzban, Sanaei / 3x-ui и Hiddify в пределах реализованных возможностей адаптера.
-- Restore Center принимает только архивы, распознанные как резервные копии PasarGuardPro. Резервные копии оригинального PasarGuard следует обрабатывать через Migration Center.
-- SQLite, MySQL, MariaDB, PostgreSQL и TimescaleDB — там, где это поддерживается соответствующим адаптером/сценарием восстановления.
+- Restore Center принимает только архивы, распознанные как резервные копии IDONT-PANEL. Резервные копии оригинального PasarGuard следует обрабатывать через Migration Center.
+- Все 25 сочетаний исходной и целевой БД среди поддерживаемых IDONT-PANEL движков: SQLite, MySQL, MariaDB, PostgreSQL и TimescaleDB, включая перенос серверной БД в SQLite.
 - Предварительная проверка архива и базы данных.
 - Перед изменяющими операциями требуется создать и проверить safety backup целевой системы.
 - Операции блокируются при ошибке резервного копирования или нехватке места.
@@ -68,8 +68,8 @@ sudo bash install.sh uninstall
 | Постоянные данные | `/var/lib/pgp-bridge` |
 | Архивы безопасности | `/var/backups/pgp-bridge` |
 | Источник PasarGuard | `/opt/pasarguard` |
-| Назначение PasarGuardPro | `/opt/pasarguardpro` |
-| Данные PasarGuardPro | `/var/lib/pasarguardpro` |
+| Назначение IDONT-PANEL | `/opt/idontpanel` |
+| Данные IDONT-PANEL | `/var/lib/idontpanel` |
 | systemd-служба | `pgp-bridge` |
 | Веб-порт | Случайный свободный TCP-порт при каждой установке/обновлении, если не задан вручную |
 

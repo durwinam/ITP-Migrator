@@ -2,7 +2,7 @@
 # ITP-Migrator installer — isolated from Panel, Node, DB and Faza services.
 set -Eeuo pipefail
 APP_NAME="ITP-Migrator"
-APP_VERSION="1.5.9"
+APP_VERSION="1.5.10"
 SERVICE="pgp-bridge"
 INSTALL_DIR="${ITP_MIGRATOR_INSTALL_DIR:-${PGP_BRIDGE_INSTALL_DIR:-/opt/pgp-bridge}}"
 STATE_DIR="${ITP_MIGRATOR_STATE_DIR:-${PGP_BRIDGE_STATE_DIR:-/var/lib/pgp-bridge}}"
@@ -324,7 +324,7 @@ clean_install(){
   old_state="${STATE_DIR}.clean-previous-${stamp}"
   echo
   warn "CLEAN INSTALL affects ITP-Migrator ONLY."
-  echo "It does NOT modify /opt/pasarguardpro, /opt/pasarguard, databases, Docker volumes, Nodes or Faza services."
+  echo "It does NOT modify /opt/idontpanel, /opt/pasarguard, databases, Docker volumes, Nodes or Faza services."
   echo "ITP-Migrator uploads, settings, token, logs and local safety backups will be archived to: ${archive}"
   if [[ -t 0 ]]; then
     read -r -p "Type CLEAN INSTALL to continue: " typed || true
@@ -359,7 +359,7 @@ clean_install(){
 uninstall(){
   need_root || return 1
   echo "This removes only ${SERVICE}, its unit and ${INSTALL_DIR}."
-  echo "It preserves ${STATE_DIR}, PasarGuardPro, original PasarGuard, databases, Nodes and Faza services."
+  echo "It preserves ${STATE_DIR}, IDONT-PANEL, original PasarGuard, databases, Nodes and Faza services."
   confirm "Continue?" || { log "Cancelled."; return 0; }
   systemctl disable --now "$SERVICE" 2>/dev/null || true; rm -f "$UNIT"; systemctl daemon-reload; rm -rf "$INSTALL_DIR"
   ok "ITP-Migrator application removed. Persistent state retained at ${STATE_DIR}."
