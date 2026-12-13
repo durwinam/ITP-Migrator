@@ -1,6 +1,6 @@
 # ITP-Migrator
 
-**Version:** `v1.5.10`
+**Version:** `v1.5.17`  
 Standalone migration and recovery utility for supported IDONT-PANEL migration sources.
 
 <p align="center">
@@ -17,7 +17,7 @@ Run on an Ubuntu/Debian server with root privileges:
 sudo bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/durwinam/ITP-Migrator/main/install.sh?v='$(date +%s))"
 ```
 
-The bootstrap installer downloads the complete source archive from `durwinam/ITP-Migrator` (branch `main`). It supports GitHub archive folder names independently of legacy PGP-Bridge naming and validates `app/main.py`, `requirements.txt`, and `install.sh` before continuing.
+The bootstrap installer downloads the complete source archive from `durwinam/ITP-Migrator` (branch `main`). It supports the repository archive folder name automatically and validates `app/main.py`, `requirements.txt`, and `install.sh` before continuing.
 
 ## Install and update
 
@@ -64,16 +64,16 @@ The product name is **ITP-Migrator**. The following legacy identifiers are inten
 
 | Item | Default |
 |---|---|
-| Application directory | `/opt/pgp-bridge` |
-| Persistent state | `/var/lib/pgp-bridge` |
-| Safety archive directory | `/var/backups/pgp-bridge` |
+| Application directory | `/opt/itp-migrator` |
+| Persistent state | `/var/lib/itp-migrator` |
+| Safety archive directory | `/var/backups/itp-migrator` |
 | Original PasarGuard source | `/opt/pasarguard` |
 | IDONT-PANEL destination | `/opt/idontpanel` |
 | IDONT-PANEL data | `/var/lib/idontpanel` |
-| systemd service | `pgp-bridge` |
+| systemd service | `itp-migrator` |
 | Web port | Random free TCP port per install/update unless explicitly selected |
 
-New configuration variables use the `ITP_MIGRATOR_` prefix. Legacy `PGP_BRIDGE_` variables remain accepted as compatibility fallbacks.
+New configuration variables use the `ITP_MIGRATOR_` prefix. Legacy `ITP_MIGRATOR_` variables remain accepted as compatibility fallbacks.
 
 ## Web access and security
 
@@ -88,9 +88,9 @@ The service listens on `0.0.0.0`. Open the selected TCP port in both the server 
 ## Useful commands
 
 ```bash
-systemctl status pgp-bridge
-journalctl -u pgp-bridge -f
-sudo cat /var/lib/pgp-bridge/.access_token
+systemctl status itp-migrator
+journalctl -u itp-migrator -f
+sudo cat /var/lib/itp-migrator/.access_token
 sudo bash install.sh update
 ```
 
@@ -103,7 +103,7 @@ sudo bash install.sh update
 
 ## Attribution and license
 
-**Copyright (c) 2026 Mrclocks — Original PGClockMG components**
+**Copyright (c) 2026 Mrclocks — Original PGClockMG components**  
 **Copyright (c) 2026 Durwinam — ITP-Migrator-specific modifications**
 
 Original upstream license terms remain applicable to upstream-derived components. See `LICENSE`; do not redistribute unless the required written permission has been obtained.

@@ -1,7 +1,7 @@
 """Self-uninstall ITP-Migrator from the server.
 
-Only the standalone Bridge service and its application directory are removed.
-PasarGuard, IDONT-PANEL, Node services, databases, and persistent Bridge state are untouched.
+Only the standalone ITP-Migrator service and its application directory are removed.
+PasarGuard, IDONT-PANEL, Node services, databases, and persistent ITP-Migrator state are untouched.
 """
 
 from __future__ import annotations
@@ -11,15 +11,15 @@ import os
 import tempfile
 from pathlib import Path
 
-INSTALL_DIR = Path("/opt/pgp-bridge")
-SERVICE_NAME = "pgp-bridge"
-BACKUP_SERVICE_NAME = ""  # legacy compatibility only; Bridge never manages a backup panel
+INSTALL_DIR = Path("/opt/itp-migrator")
+SERVICE_NAME = "itp-migrator"
+BACKUP_SERVICE_NAME = ""  # ITP-Migrator does not manage a separate backup service
 UNIT_PATH = Path(f"/etc/systemd/system/{SERVICE_NAME}.service")
 KEEP_ROOT = Path("/var/lib/pgclockbackup")
 
 _uninstall_tasks: set[asyncio.Task] = set()
 
-# Uninstall only the Bridge application; persistent state is stored outside INSTALL_DIR.
+# Uninstall only the ITP-Migrator application; persistent state is stored outside INSTALL_DIR.
 _UNINSTALL_SCRIPT = r"""#!/bin/bash
 set -euo pipefail
 systemctl stop __SERVICE__ 2>/dev/null || true
@@ -58,7 +58,7 @@ async def schedule_self_uninstall(delay_sec: float = 2.0) -> dict:
 
 async def _do_uninstall(delay_sec: float) -> None:
     await asyncio.sleep(delay_sec)
-    tmp_dir = Path(tempfile.mkdtemp(prefix="pgp-bridge-uninstall-"))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="itp-migrator-uninstall-"))
     path = tmp_dir / "uninstall.sh"
     script = _UNINSTALL_SCRIPT
     for placeholder, value in (

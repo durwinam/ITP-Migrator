@@ -34,6 +34,21 @@ def postgres_password_candidates(env_text: str | None) -> list[str]:
         from app.services.env_migration import parse_sqlalchemy_url
 
         url_pwd = parse_sqlalchemy_url(url).get("password")
+    db_user = read_env_var(text, "DB_USER")
+    postgres_user = read_env_var(text, "POSTGRES_USER")
+    from app.services.env_migration import _is_idont_panel_env
+    idont_layout = bool(_is_idont_panel_env(text) or (db_user and not postgres_user))
+    if idont_layout:
+        # IDONT-PANEL's Compose template initializes TimescaleDB with
+        # POSTGRES_USER=${DB_USER} and POSTGRES_PASSWORD=${DB_PASSWORD}; its
+        # persisted .env intentionally uses DB_PASSWORD as the source of truth.
+        # A legacy POSTGRES_PASSWORD copied from a PasarGuard backup is stale.
+        return _unique_strings(
+            read_env_var(text, "DB_PASSWORD"),
+            compose.get("password"),
+            url_pwd,
+            read_env_var(text, "POSTGRES_PASSWORD"),
+        )
     return _unique_strings(
         read_env_var(text, "POSTGRES_PASSWORD"),
         compose.get("password"),
@@ -152,7 +167,7 @@ def postgres_admin_users(env_text: str | None) -> list[str]:
         read_env_var(text, "DB_USER"),
         read_env_var(text, "POSTGRES_USER"),
     )
-    return users or ["postgres"]
+    return users
 
 
 def postgres_role_candidates(
@@ -160,12 +175,13 @@ def postgres_role_candidates(
     *preferred: str | None,
     container_user: str | None = None,
     include_postgres_fallback: bool = True,
+    include_database_names: bool = True,
 ) -> list[str]:
     """Ordered PostgreSQL login roles for restore/ops.
 
-    Prefer caller/app roles and the container's ``POSTGRES_USER``. The literal
-    role ``postgres`` is only a last resort — many PasarGuard/Timescale images
-    never create it, so treating it as required causes false hard-fails.
+    Prefer caller/app roles and the container's ``POSTGRES_USER``. Callers
+    doing role mutations should disable the optional legacy postgres fallback
+    and database-name candidates, then verify candidates against pg_roles.
     """
     text = env_text or ""
     url_user = None
@@ -180,8 +196,10 @@ def postgres_role_candidates(
         read_env_var(text, "DB_USER"),
         read_env_var(text, "POSTGRES_USER"),
         url_user,
-        read_env_var(text, "DB_NAME"),
-        read_env_var(text, "POSTGRES_DB"),
+        *(
+            (read_env_var(text, "DB_NAME"), read_env_var(text, "POSTGRES_DB"))
+            if include_database_names else ()
+        ),
     )
     if include_postgres_fallback and "postgres" not in users:
         users.append("postgres")
@@ -198,6 +216,7 @@ def build_postgres_auth_attempts(
     container_user: str | None = None,
     container_password: str | None = None,
     include_trust: bool = True,
+    include_postgres_fallback: bool = True,
 ) -> list[tuple[str, str | None]]:
     """Build ``(role, password|None)`` attempts for ``psql`` inside the DB container.
 
@@ -210,6 +229,7 @@ def build_postgres_auth_attempts(
         preferred_user,
         *extra_users,
         container_user=container_user,
+        include_postgres_fallback=include_postgres_fallback,
     )
     passwords = _unique_strings(
         preferred_password,
@@ -828,7 +848,8 @@ async def recover_postgres_passwords_via_trust(
         text,
         container_env.get("POSTGRES_USER"),
         container_env.get("DB_USER"),
-        include_postgres_fallback=True,
+        include_postgres_fallback=False,
+        include_database_names=False,
     )
     users = list(
         _unique_strings(
@@ -836,9 +857,11 @@ async def recover_postgres_passwords_via_trust(
             *postgres_admin_users(text),
             container_env.get("POSTGRES_USER"),
             container_env.get("DB_USER"),
-            "postgres",
         )
-    ) or ["postgres"]
+    )
+    if not roles or not users:
+        migrator.job.log("PostgreSQL trust recovery skipped: no configured existing role candidates")
+        return False
     db_name = target_database_name(text, "postgresql")
     admin_dbs = _unique_strings(
         db_name,
@@ -1134,16 +1157,20 @@ async def recover_postgres_passwords_via_live_hba(
         container_env.get("POSTGRES_USER"),
         container_env.get("DB_USER"),
         *(admin_users or []),
-        include_postgres_fallback=True,
-    ) or ["postgres", "pasarguard"]
+        include_postgres_fallback=False,
+        include_database_names=False,
+    )
     users = list(
         _unique_strings(
             *(admin_users or []),
             *postgres_admin_users(text),
             container_env.get("POSTGRES_USER"),
-            "postgres",
+            container_env.get("DB_USER"),
         )
-    ) or ["postgres"]
+    )
+    if not roles or not users:
+        migrator.job.log("PostgreSQL live-HBA recovery skipped: no configured existing role candidates")
+        return False
     admin_dbs = _unique_strings(
         target_database_name(text, "postgresql"),
         container_env.get("POSTGRES_DB"),
@@ -1316,10 +1343,12 @@ async def recover_postgres_passwords_via_single_user(
         container_env.get("POSTGRES_USER"),
         container_env.get("DB_USER"),
         *(admin_users or []),
-        include_postgres_fallback=True,
+        include_postgres_fallback=False,
+        include_database_names=False,
     )
     if not roles:
-        roles = ["postgres", "pasarguard"]
+        migrator.job.log("PostgreSQL single-user recovery skipped: no configured existing role candidates")
+        return False
 
     cwd = str(PASARGUARD_DIR)
     heal_name = f"pasarguard-{service}-pwd-heal"
@@ -1378,9 +1407,9 @@ async def recover_postgres_passwords_via_single_user(
                     *(admin_users or []),
                     *postgres_admin_users(text),
                     container_env.get("POSTGRES_USER"),
-                    "postgres",
+                    container_env.get("DB_USER"),
                 )
-            ) or ["postgres"]
+            )
             for _ in range(30):
                 await asyncio.sleep(2)
                 ready = False
@@ -1437,16 +1466,20 @@ async def recover_postgres_passwords_via_hba_trust(
         container_env.get("POSTGRES_USER"),
         container_env.get("DB_USER"),
         *(admin_users or []),
-        include_postgres_fallback=True,
-    ) or ["postgres", "pasarguard"]
+        include_postgres_fallback=False,
+        include_database_names=False,
+    )
     users = list(
         _unique_strings(
             *(admin_users or []),
             *postgres_admin_users(text),
             container_env.get("POSTGRES_USER"),
-            "postgres",
+            container_env.get("DB_USER"),
         )
-    ) or ["postgres"]
+    )
+    if not roles or not users:
+        migrator.job.log("PostgreSQL HBA-trust recovery skipped: no configured existing role candidates")
+        return False
     admin_dbs = _unique_strings(
         target_database_name(text, "postgresql"),
         container_env.get("POSTGRES_DB"),
@@ -2454,6 +2487,35 @@ def pgbouncer_env_mismatch(
     return stale
 
 
+def _align_pgbouncer_auth_type(compose_path=None) -> bool:
+    """Validate the configured PgBouncer auth mode without rewriting it.
+
+    IDONT-PANEL's installer deliberately configures SCRAM-SHA-256. Changing it
+    to MD5 during migration is unsafe: it can make the generated auth file and
+    the server's SCRAM credentials disagree. Preserve the installer's mode and
+    let credential reconciliation/recreation update the generated userlist.
+    """
+    from pathlib import Path
+
+    path = Path(compose_path or (PASARGUARD_DIR / "docker-compose.yml"))
+    if not path.is_file():
+        return False
+    try:
+        original = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    service = re.search(
+        r"(?ms)^(  pgbouncer:\s*\n)(.*?)(?=^  [A-Za-z0-9_.-]+:\s*$|\Z)",
+        original,
+    )
+    if not service:
+        return False
+    match = re.search(r"(?m)^\s+AUTH_TYPE:\s*([^\s#]+)", service.group(2))
+    if not match:
+        return False
+    return match.group(1).lower() in {"scram-sha-256", "md5", "plain"}
+
+
 async def refresh_pgbouncer_if_stale(
     migrator,
     db_type: str,
@@ -2492,9 +2554,9 @@ async def refresh_pgbouncer_if_stale(
     )
     password = (
         password
-        or read_env_var(text, "POSTGRES_PASSWORD")
         or read_env_var(text, "DB_PASSWORD")
         or parsed.get("password")
+        or read_env_var(text, "POSTGRES_PASSWORD")
         or ""
     )
     database = (
@@ -2549,6 +2611,15 @@ async def refresh_pgbouncer_if_stale(
             f"PgBouncer holds stale credentials ({', '.join(stale)}) — "
             "recreating so panel auth on :6432 succeeds..."
         )
+    if not _align_pgbouncer_auth_type():
+        raise RuntimeError(
+            "IDONT-PANEL PgBouncer service was found, but its AUTH_TYPE setting "
+            "could not be safely aligned. Check docker-compose.yml before retrying."
+        )
+    migrator.job.log(
+        "Preserved the configured PgBouncer authentication mode; "
+        "recreating it with finalized database credentials."
+    )
     ok_cfg, cfg_out = await migrator._run_cmd(
         ["docker", "compose", *prefix, "config", "-q"],
         cwd=cwd,
@@ -2636,12 +2707,12 @@ async def sync_postgres_roles_to_app_password(
     *,
     password: str | None = None,
 ) -> bool:
-    """Align app + superuser SCRAM secrets and refresh PgBouncer auth cache.
+    """Align explicitly configured PostgreSQL login roles to the target secret.
 
-    Password priority must match ``finalize_pasarguard_env_after_restore`` /
-    x-ui convert (``POSTGRES_PASSWORD`` then ``DB_PASSWORD``). If sync used
-    ``DB_PASSWORD`` while finalize wrote ``POSTGRES_PASSWORD`` into the panel
-    URL, PostgreSQL auth fails after sqlite→PG migration when those differ.
+    The verified live connection password is preferred. IDONT-PANEL's
+    DB_PASSWORD is authoritative because its Compose file maps that value to
+    POSTGRES_PASSWORD inside the TimescaleDB container. Missing roles are
+    discovered and skipped; no implicit `postgres` role is assumed.
     """
     from app.services.env_migration import parse_sqlalchemy_url
 
@@ -2649,15 +2720,15 @@ async def sync_postgres_roles_to_app_password(
     url_pwd = parse_sqlalchemy_url(
         read_env_var(text, "SQLALCHEMY_DATABASE_URL") or "", text,
     ).get("password")
-    # Prefer explicit password from caller (convert/finalize sync_pwd), then
-    # POSTGRES_PASSWORD before DB_PASSWORD — same order as x-ui sync_pwd.
+    # Prefer the verified target credential and the IDONT installer-managed
+    # DB_PASSWORD before any legacy source-backup POSTGRES_PASSWORD value.
     app_pwd = (
         password
-        or read_env_var(text, "POSTGRES_PASSWORD")
+        or (admin_conn or {}).get("password")
         or read_env_var(text, "DB_PASSWORD")
         or read_compose_db_credentials(text).get("password")
         or url_pwd
-        or (admin_conn or {}).get("password")
+        or read_env_var(text, "POSTGRES_PASSWORD")
         or ""
     )
     if not app_pwd:
@@ -2665,7 +2736,10 @@ async def sync_postgres_roles_to_app_password(
 
     service = resolve_db_service(db_type) or "timescaledb"
     db_name = target_database_name(text, db_type)
-    admin_user = (admin_conn or {}).get("user") or "postgres"
+    admin_user = (admin_conn or {}).get("user") or next(iter(postgres_admin_users(text)), "")
+    if not admin_user:
+        migrator.job.log("PostgreSQL role sync skipped: no verified/configured admin role")
+        return False
     admin_pwd = (admin_conn or {}).get("password") or app_pwd
 
     def _lit(v: str) -> str:
@@ -2674,13 +2748,16 @@ async def sync_postgres_roles_to_app_password(
     url_user = parse_sqlalchemy_url(
         read_env_var(text, "SQLALCHEMY_DATABASE_URL") or "", text,
     ).get("user")
+    # Only explicitly configured application/login roles are candidates. A
+    # database name is not necessarily a role, and `postgres` is not guaranteed
+    # to exist in TimescaleDB initialized with POSTGRES_USER=idontpanel.
     roles = _unique_strings(
-        read_env_var(text, "POSTGRES_USER") or "postgres",
         read_env_var(text, "DB_USER"),
+        read_env_var(text, "POSTGRES_USER"),
         url_user,
-        db_name,
+        admin_user,
     )
-    migrator.job.log(f"Syncing PostgreSQL role passwords ({len(roles)} roles)...")
+    migrator.job.log(f"Syncing PostgreSQL role passwords ({len(roles)} configured roles)...")
     lit = _lit(app_pwd)
     cwd = str(PASARGUARD_DIR)
     from app.services.pasarguard_ops import compose_file_prefix
@@ -2688,6 +2765,32 @@ async def sync_postgres_roles_to_app_password(
     prefix = compose_file_prefix()
     any_ok = False
     failed_roles: list[str] = []
+    discovered: set[str] | None = None
+    role_sql = "SELECT rolname FROM pg_roles;"
+    probe_cmd = [
+        "docker", "compose", *prefix, "exec", "-T",
+        "-e", f"PGPASSWORD={admin_pwd}", service, "psql",
+        "-U", admin_user, "-d", "postgres", "-At", "-c", role_sql,
+    ]
+    probe_ok, probe_out = await migrator._run_cmd(
+        probe_cmd, cwd=cwd, timeout=30, quiet=True,
+    )
+    if probe_ok:
+        discovered = {line.strip() for line in (probe_out or "").splitlines() if line.strip()}
+    if discovered is not None:
+        missing = [role for role in roles if role not in discovered]
+        if missing:
+            migrator.job.log(
+                "Skipping PostgreSQL roles absent from this database: " + ", ".join(missing)
+            )
+        roles = [role for role in roles if role in discovered]
+    else:
+        # The admin login itself was verified by resolve_live_admin_connection;
+        # never fall back to guessed roles when role discovery cannot run.
+        roles = [admin_user] if admin_user in roles else []
+    if not roles:
+        migrator.job.log("PostgreSQL role sync skipped: no verified existing role candidates")
+        return False
     for role in roles:
         sql = f'ALTER ROLE "{role}" WITH PASSWORD {lit};'
         cmd = [

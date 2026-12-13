@@ -14,7 +14,7 @@ function _safeStorageSet(key, value) {
 }
 
 const state = {
-  lang: _safeStorageGet('itp-migrator-lang', _safeStorageGet('pgp-bridge-lang', 'fa')) || 'fa',
+  lang: _safeStorageGet('itp-migrator-lang', 'fa') || 'fa',
   currentStep: 0,
   panels: [],
   subscriptionLabels: {},
@@ -815,7 +815,7 @@ async function parseResponseJson(res) {
   if (!text || !String(text).trim()) {
     throw new Error(
       `Empty response from server (HTTP ${res.status}). `
-      + 'Migration was not started — check pgp-bridge is running, then retry once. '
+      + 'Migration was not started — check ITP-Migrator is running, then retry once. '
       + `/ پاسخ خالی از سرور (HTTP ${res.status}). مهاجرت شروع نشده؛ سرویس را چک کنید و فقط یک‌بار دوباره بزنید.`,
     );
   }

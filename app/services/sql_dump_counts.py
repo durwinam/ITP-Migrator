@@ -17,13 +17,14 @@ STAT_TABLES = ("users", "nodes", "admins", "inbounds", "hosts", "groups")
 # Broader set for restore expected-count estimates
 RESTORE_COUNT_TABLES = STAT_TABLES + (
     "settings",
+    "admin_roles",
     "users_groups_association",
     "inbounds_groups_association",
     "core_configs",
 )
 
 _TABLE_ALT = (
-    "users|nodes|admins|inbounds|hosts|groups|settings|"
+    "users|nodes|admins|admin_roles|inbounds|hosts|groups|settings|"
     "users_groups_association|inbounds_groups_association|core_configs"
 )
 

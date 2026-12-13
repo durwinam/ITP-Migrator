@@ -353,10 +353,9 @@ class SqliteWriter(TableWriter):
             safe = "".join(c for c in t if c.isalnum() or c == "_")
             if safe != t:
                 continue
-            try:
-                self._conn.execute(f'DELETE FROM "{safe}"')
-            except Exception:
-                pass
+            # Fail closed: silently skipping a destination table can leave stale
+            # rows mixed with imported rows and create duplicate/incorrect state.
+            self._conn.execute(f'DELETE FROM "{safe}"')
         self._conn.commit()
         self._bulk_prepared = True
         self._bulk_load_active = True
@@ -644,16 +643,24 @@ class MysqlWriter(TableWriter):
     def prepare_replace(self, tables: list[str]) -> None:
         cur = self._conn.cursor()
         cur.execute("SET FOREIGN_KEY_CHECKS = 0")
-        for t in tables:
-            safe = "".join(c for c in t if c.isalnum() or c == "_")
-            if safe != t:
-                continue
+        try:
+            # DELETE is transactional for InnoDB and avoids TRUNCATE's implicit
+            # commits/auto-increment resets. Only explicitly selected tables are
+            # touched; failures abort instead of silently mixing old and new data.
+            for t in reversed(tables):
+                safe = "".join(c for c in t if c.isalnum() or c == "_")
+                if safe != t:
+                    raise ValueError(f"Unsafe destination table identifier: {t!r}")
+                cur.execute(f"DELETE FROM `{safe}`")
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
             try:
-                cur.execute(f"TRUNCATE TABLE `{safe}`")
+                cur.execute("SET FOREIGN_KEY_CHECKS = 1")
             except Exception:
                 pass
+            raise
         # Keep FK checks off until end_bulk_load
-        self._conn.commit()
         self._bulk_prepared = True
         self._bulk_load_active = True
 
@@ -899,15 +906,23 @@ class PostgresWriter(TableWriter):
                 existing.append(t)
         if not existing:
             return
-        # Disable FK before TRUNCATE+insert. Prefer replica role; fall back to
-        # DISABLE TRIGGER ALL (works as table owner without superuser).
+        # Disable FK before selected-table replacement. Prefer replica role;
+        # fall back to DISABLE TRIGGER ALL (works as table owner without superuser).
         self._disable_fk(existing)
         cur = self._conn.cursor()
-        idents = self._psql.SQL(", ").join(self._psql.Identifier(t) for t in existing)
-        cur.execute(
-            self._psql.SQL("TRUNCATE TABLE {} RESTART IDENTITY CASCADE").format(idents)
-        )
-        self._conn.commit()
+        # Never use TRUNCATE ... CASCADE here: CASCADE can erase tables that are
+        # not part of this migration's selected copy set. Delete only the explicit
+        # destination tables, child-first, while FK enforcement is disabled.
+        # Sequences are reset table-by-table after their rows have been copied.
+        try:
+            for table in reversed(existing):
+                cur.execute(
+                    self._psql.SQL("DELETE FROM {}").format(self._psql.Identifier(table))
+                )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
         self._bulk_prepared = True
         self._bulk_load_active = True
 

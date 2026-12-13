@@ -123,6 +123,7 @@ async def start_migration(params: dict, on_log: Callable | None = None) -> Migra
     acquire_panel_busy(kind="migrate", job_id=job.job_id)
 
     async def _run():
+        recovered = False
         try:
             job.status = "running"
             job.set_progress(0, "Starting migration...")
@@ -150,6 +151,7 @@ async def start_migration(params: dict, on_log: Callable | None = None) -> Migra
                 result["pre_restore_backup"] = safety
             job.result = result
             job.status = "success"
+            recovered = True
             job.set_progress(100, "Migration completed successfully!")
             try:
                 await asyncio.to_thread(_cleanup_job_workdirs, panel, job.job_id)
@@ -160,11 +162,16 @@ async def start_migration(params: dict, on_log: Callable | None = None) -> Migra
 
             rollback_result = None
             rollback_error = None
-            if safety:
+            untouched = getattr(job, "destination_modified", None) is False
+            if untouched:
+                recovered = True
+                job.log("Stopped before modifying IDONT-PANEL — no rollback needed.")
+            elif safety:
                 try:
                     rollback_result = await rollback_to_safety_backup(
                         job, safety, reason=str(e) or "migration failed",
                     )
+                    recovered = True
                     job.log("AUTOMATIC ROLLBACK COMPLETED — IDONT-PANEL returned to its pre-migration state.")
                 except Exception as rb_exc:
                     rollback_error = str(rb_exc)
@@ -187,7 +194,8 @@ async def start_migration(params: dict, on_log: Callable | None = None) -> Migra
                 "safety_backup_path": (safety or {}).get("path"),
             }
         finally:
-            clear_incomplete_job_marker(job_id=job.job_id)
+            if recovered:
+                clear_incomplete_job_marker(job_id=job.job_id)
             release_panel_busy(job_id=job.job_id)
 
     task = asyncio.create_task(_run())

@@ -1,6 +1,6 @@
 # ITP-Migrator
 
-**Версия:** `v1.5.10`
+**Версия:** `v1.5.17`  
 Самостоятельная утилита миграции и восстановления для поддерживаемых источников IDONT-PANEL.
 
 <p align="center">
@@ -17,7 +17,7 @@ ITP-Migrator основан на **[PGClockMG](https://github.com/Mrclocks/PGClo
 sudo bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/durwinam/ITP-Migrator/main/install.sh?v='$(date +%s))"
 ```
 
-Bootstrap-установщик загружает полный архив исходного кода из `durwinam/ITP-Migrator` (ветка `main`). Имя корневой папки архива не зависит от старого названия PGP-Bridge; перед продолжением проверяются `app/main.py`, `requirements.txt` и `install.sh`.
+Bootstrap-установщик загружает полный архив исходного кода из `durwinam/ITP-Migrator` (ветка `main`). Имя корневой папки архива определяется автоматически; перед продолжением проверяются `app/main.py`, `requirements.txt` и `install.sh`.
 
 ## Установка и обновление
 
@@ -64,16 +64,16 @@ sudo bash install.sh uninstall
 
 | Элемент | Значение по умолчанию |
 |---|---|
-| Каталог приложения | `/opt/pgp-bridge` |
-| Постоянные данные | `/var/lib/pgp-bridge` |
-| Архивы безопасности | `/var/backups/pgp-bridge` |
+| Каталог приложения | `/opt/itp-migrator` |
+| Постоянные данные | `/var/lib/itp-migrator` |
+| Архивы безопасности | `/var/backups/itp-migrator` |
 | Источник PasarGuard | `/opt/pasarguard` |
 | Назначение IDONT-PANEL | `/opt/idontpanel` |
 | Данные IDONT-PANEL | `/var/lib/idontpanel` |
-| systemd-служба | `pgp-bridge` |
+| systemd-служба | `itp-migrator` |
 | Веб-порт | Случайный свободный TCP-порт при каждой установке/обновлении, если не задан вручную |
 
-Новые переменные конфигурации используют префикс `ITP_MIGRATOR_`. Старые переменные `PGP_BRIDGE_` принимаются как резервные значения для совместимости.
+Новые переменные конфигурации используют префикс `ITP_MIGRATOR_`. Старые переменные `ITP_MIGRATOR_` принимаются как резервные значения для совместимости.
 
 ## Веб-доступ и безопасность
 
@@ -88,9 +88,9 @@ http://PUBLIC-IP:PORT/SECRET-TOKEN/
 ## Полезные команды
 
 ```bash
-systemctl status pgp-bridge
-journalctl -u pgp-bridge -f
-sudo cat /var/lib/pgp-bridge/.access_token
+systemctl status itp-migrator
+journalctl -u itp-migrator -f
+sudo cat /var/lib/itp-migrator/.access_token
 sudo bash install.sh update
 ```
 
@@ -103,7 +103,7 @@ sudo bash install.sh update
 
 ## Авторство и лицензия
 
-**Copyright (c) 2026 Mrclocks — Original PGClockMG components**
+**Copyright (c) 2026 Mrclocks — Original PGClockMG components**  
 **Copyright (c) 2026 Durwinam — ITP-Migrator-specific modifications**
 
 Условия исходной лицензии продолжают действовать для заимствованных компонентов. См. `LICENSE`; распространение производных компонентов допускается только при наличии необходимых письменных разрешений.

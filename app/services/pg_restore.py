@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import time
 import gzip
 import json
@@ -71,7 +72,7 @@ def _version_tuple(version: str | None) -> tuple[int, ...]:
     return tuple(nums) if nums else (0,)
 
 
-# The Bridge product version is independent from the inherited restore-engine
+# The ITP-Migrator product version is independent from the inherited restore-engine
 # compatibility baseline. Keep the latter at the upstream engine version whose
 # fixes are present in this fork, so legacy error hints/branches do not reappear
 # merely because the product was rebranded to 1.x.
@@ -2209,7 +2210,7 @@ def _classify_pasarguard_backup_family(root: Path) -> str:
         root / "PASARGUARDPRO_RELEASE",
         root / "pasarguardpro-release",
         root / "manifest.json",
-        root / "pgp-bridge-manifest.json",
+        root / "itp-migrator-manifest.json",
         root / "pgclockmg-manifest.json",
     ):
         if candidate.is_file():
@@ -2538,12 +2539,14 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
     acquire_panel_busy(kind="restore", job_id=job.job_id)
 
     async def _guarded_restore() -> None:
+        recovered = False
         try:
             await _run_restore(job, params, analysis)
             if job.status == "success" and (job.result or {}).get("panel_healthy") is False:
                 job.status = "error"
                 job.message = "IDONT-PANEL health check failed after restore"
-            if job.status == "error":
+            recovered = job.status == "success" or getattr(job, "destination_modified", None) is False
+            if job.status == "error" and not recovered:
                 original_error = job.message or (job.result or {}).get("error") or "restore failed"
                 job.log("Restore failed; starting automatic rollback to the verified pre-restore snapshot...")
                 try:
@@ -2553,6 +2556,7 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
                         "rolled_back": True,
                         "rollback": rollback,
                     }
+                    recovered = True
                     job.message = "Restore failed; IDONT-PANEL was returned to its pre-restore state."
                     job.log("AUTOMATIC ROLLBACK COMPLETED — pre-restore state recovered.")
                 except Exception as rollback_error:
@@ -2564,7 +2568,8 @@ async def start_pasarguard_restore(params: dict) -> MigrationJob:
                     }
                     job.log(f"CRITICAL: automatic rollback failed: {rollback_error}")
         finally:
-            clear_incomplete_job_marker(job_id=job.job_id)
+            if recovered:
+                clear_incomplete_job_marker(job_id=job.job_id)
             release_panel_busy(job_id=job.job_id)
 
     task = asyncio.create_task(_guarded_restore())
@@ -2591,7 +2596,7 @@ async def rollback_to_safety_backup(job: MigrationJob, safety: dict, *, reason: 
     if not integrity.get("ok"):
         raise RuntimeError(f"Rollback refused: safety archive integrity failed ({integrity.get('error') or 'unknown'})")
 
-    restore_env_dir = Path(tempfile.mkdtemp(prefix="pgp-bridge-rollback-env-", dir=str(WORK_DIR)))
+    restore_env_dir = Path(tempfile.mkdtemp(prefix="itp-migrator-rollback-env-", dir=str(WORK_DIR)))
     try:
         with zipfile.ZipFile(archive, "r") as zf:
             _safe_extract(zf, restore_env_dir, allow_large=_zip_allow_large(archive))
@@ -2605,6 +2610,14 @@ async def rollback_to_safety_backup(job: MigrationJob, safety: dict, *, reason: 
             shutil.copy2(PASARGUARD_ENV, failed_env)
             job.log(f"Preserved failed-operation .env at {failed_env}")
         shutil.copy2(env_file, PASARGUARD_ENV)
+        for name in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"):
+            saved = env_file.parent / name
+            if saved.is_file():
+                live = PASARGUARD_ENV.parent / name
+                if live.is_file():
+                    shutil.copy2(live, live.with_name(f"{name}.failed-{job.job_id}"))
+                shutil.copy2(saved, live)
+                job.log(f"Restored pre-operation {name}")
 
         # Analyze only after the pre-operation .env is restored, so an interrupted
         # migration cannot make the target engine look different during rollback.
@@ -3016,6 +3029,13 @@ async def _align_timescaledb_image(job: MigrationJob, wanted: str, *, wipe_data:
         text,
         count=1,
     )
+    data_dir = None
+    if wipe_data:
+        from app.config import SOURCE_PASARGUARD_DIR
+        from app.services.destination_guard import assert_safe_to_wipe
+
+        data_dir = assert_safe_to_wipe(text, SOURCE_PASARGUARD_DIR, PASARGUARD_DIR)
+
     bak = compose.with_suffix(".yml.pgclockmg.bak")
     try:
         atomic_write_text(bak, text)
@@ -3062,8 +3082,8 @@ async def _align_timescaledb_image(job: MigrationJob, wanted: str, *, wipe_data:
     if _compose_has_service("pgbouncer"):
         stop_svcs.append("pgbouncer")
     await _compose(job, "stop", *stop_svcs, timeout=120)
-    data_dir = Path("/var/lib/postgresql/pasarguard")
     if wipe_data and data_dir.exists():
+        snapshot_ok = False
         # Best-effort logical snapshot before irreversible volume wipe so a
         # failed restore after align can still point operators at a dump.
         try:
@@ -3083,6 +3103,7 @@ async def _align_timescaledb_image(job: MigrationJob, wanted: str, *, wipe_data:
             if proc.returncode == 0 and snap.exists() and snap.stat().st_size > 64:
                 job.log(f"Pre-wipe Timescale volume snapshot → {snap}")
                 job._ts_prewipe_snapshot = str(snap)
+                snapshot_ok = True
             else:
                 job.log(
                     "Pre-wipe Timescale snapshot skipped: "
@@ -3090,6 +3111,12 @@ async def _align_timescaledb_image(job: MigrationJob, wanted: str, *, wipe_data:
                 )
         except Exception as snap_exc:
             job.log(f"Pre-wipe Timescale snapshot note: {snap_exc}")
+        if not snapshot_ok:
+            _revert_compose("pre-wipe snapshot failed")
+            await _compose_up_services(job, "timescaledb", "pgbouncer", timeout=300)
+            raise RuntimeError(
+                f"Could not snapshot {data_dir}; nothing was deleted. Free disk space and retry."
+            )
         job.log(f"Resetting DB data directory {data_dir} for version alignment")
         shutil.rmtree(data_dir, ignore_errors=True)
         data_dir.mkdir(parents=True, exist_ok=True)
@@ -3105,18 +3132,21 @@ async def _align_timescaledb_image(job: MigrationJob, wanted: str, *, wipe_data:
     from app.services.db_auth import build_postgres_auth_attempts
 
     container_env = await _read_pg_container_init_env(job, "timescaledb")
+    from app.services.db_auth import postgres_password_candidates
     pw = (
-        read_env_var(cur_env, "POSTGRES_PASSWORD")
-        or read_env_var(cur_env, "DB_PASSWORD")
+        (postgres_password_candidates(cur_env) or [None])[0]
         or container_env.get("POSTGRES_PASSWORD")
         or ""
     )
     pg_user = (
-        read_env_var(cur_env, "POSTGRES_USER")
-        or read_env_var(cur_env, "DB_USER")
+        read_env_var(cur_env, "DB_USER")
+        or read_env_var(cur_env, "POSTGRES_USER")
         or container_env.get("POSTGRES_USER")
-        or "pasarguard"
+        or container_env.get("DB_USER")
+        or ""
     )
+    if not pg_user:
+        raise RuntimeError("TimescaleDB readiness probe has no configured database login role")
     ready = False
     ready_user = pg_user
     for auth_user, auth_pwd in build_postgres_auth_attempts(
@@ -3707,24 +3737,58 @@ async def _sync_pg_role_passwords(
     roles = postgres_role_candidates(
         env_now,
         user,
-        db_name,
         container_user=container_env.get("POSTGRES_USER"),
-        include_postgres_fallback=True,
+        include_postgres_fallback=False,
+        include_database_names=False,
     )
     auth_attempts = build_postgres_auth_attempts(
         env_now,
         preferred_user=user,
         preferred_password=password,
-        extra_users=(db_name, container_env.get("POSTGRES_USER")),
+        extra_users=(container_env.get("POSTGRES_USER"),),
         container_user=container_env.get("POSTGRES_USER"),
         container_password=container_env.get("POSTGRES_PASSWORD"),
         include_trust=True,
+        include_postgres_fallback=False,
     )
     # Prefer an admin session that can ALTER ROLE (try app DB then postgres).
     admin_dbs = []
     for d in (db_name, container_env.get("POSTGRES_DB"), "pasarguard", "postgres"):
         if d and d not in admin_dbs:
             admin_dbs.append(d)
+
+    # Discover actual server roles before trying ALTER ROLE. Timescale images
+    # often initialize with POSTGRES_USER=idontpanel and intentionally have no
+    # literal `postgres` role; probing avoids noisy, futile password-heal loops.
+    discovered_roles: set[str] | None = None
+    for probe_user, probe_password in auth_attempts:
+        for probe_db in admin_dbs:
+            probe_ok, probe_out = await _psql_in_db_container(
+                job, svc,
+                user=probe_user,
+                password=probe_password,
+                database=probe_db,
+                sql="SELECT rolname FROM pg_roles;",
+                timeout=20,
+            )
+            if _psql_exec_succeeded(probe_ok, probe_out):
+                discovered_roles = {line.strip() for line in (probe_out or "").splitlines() if line.strip()}
+                break
+        if discovered_roles is not None:
+            break
+    if discovered_roles is not None:
+        missing_roles = [role for role in roles if role not in discovered_roles]
+        if missing_roles:
+            job.log("Skipping PostgreSQL roles not present on this server: " + ", ".join(missing_roles))
+        roles = [role for role in roles if role in discovered_roles]
+    else:
+        # Discovery can fail transiently during restore. The supplied `user` is
+        # the already-proven login from the live connection; do not guess that
+        # a `postgres` superuser exists, and never treat db_name as a role.
+        roles = [user] if user else []
+    if not roles:
+        job.log("PostgreSQL password sync skipped: no verified existing roles")
+        return
 
     lit = _sql_literal(password)
     sync_errors: list[tuple[str, str]] = []
@@ -4325,20 +4389,26 @@ async def _prepare_panel_boot_after_finalize(
     url = read_env_var(env_now, "SQLALCHEMY_DATABASE_URL") or ""
     parsed = parse_sqlalchemy_url(url, env_now) if url else {}
 
+    from app.services.env_migration import _is_idont_panel_env
+    idont_layout = _is_idont_panel_env(env_now)
     verify_user = (
-        read_env_var(env_now, "DB_USER")
+        (read_env_var(env_now, "DB_USER") if idont_layout else None)
         or read_env_var(env_now, "POSTGRES_USER")
+        or read_env_var(env_now, "DB_USER")
         or parsed.get("user")
         or verify_user
     )
     verify_pass = (
-        read_env_var(env_now, "POSTGRES_PASSWORD")
+        (read_env_var(env_now, "DB_PASSWORD") if idont_layout else None)
+        or read_env_var(env_now, "POSTGRES_PASSWORD")
         or read_env_var(env_now, "DB_PASSWORD")
         or parsed.get("password")
         or verify_pass
     )
     verify_db = (
-        read_env_var(env_now, "DB_NAME")
+        (read_env_var(env_now, "DB_NAME") if idont_layout else None)
+        or read_env_var(env_now, "POSTGRES_DB")
+        or read_env_var(env_now, "DB_NAME")
         or parsed.get("database")
         or verify_db
     )
@@ -4364,7 +4434,7 @@ async def _prepare_panel_boot_after_finalize(
                 svc,
                 env_now,
                 password=verify_pass,
-                admin_users=[verify_user, "postgres"],
+                admin_users=[verify_user],
             )
             if recovered:
                 try:
@@ -4597,7 +4667,7 @@ async def _maybe_cross_db_after_restore(
                     job,
                     svc or "timescaledb",
                     sync_pwd,
-                    admin.get("user") or "postgres",
+                    admin.get("user") or "",
                     db_name or "pasarguard",
                 )
             elif target_db in ("mysql", "mariadb") and svc:
@@ -4671,7 +4741,7 @@ async def _maybe_cross_db_after_restore(
                         job,
                         heal_svc,
                         admin.get("password") or heal_pwd or "",
-                        admin.get("user") or "postgres",
+                        admin.get("user") or "",
                         db_name or "pasarguard",
                     )
             elif target_db in ("mysql", "mariadb"):
@@ -5952,9 +6022,11 @@ def _env_completeness_checklist(job: MigrationJob, final_db: str, backup_env: st
 
 
 async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> dict:
-    upload_id = params["upload_id"]
+    # A migration bundle uses upload_bundle_id and does not have a standalone upload_id.
+    # The validated analyzer result already carries the original archive path.
+    upload_id = params.get("upload_id")
     zip_path = Path(analysis["zip_path"])
-    if not zip_path.exists():
+    if not zip_path.exists() and upload_id:
         p = get_upload_path(upload_id)
         zip_path = Path(p) if p else zip_path
         if zip_path.is_dir():
@@ -5962,6 +6034,7 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
             zip_path = zips[0] if zips else zip_path
 
     job.set_progress(5, "Extracting backup...")
+    job.destination_modified = False
     # Honor wizard options chosen before restore starts.
     disable_nodes = bool(params.get("disable_nodes_after_restore"))
     stronger_heal = bool(params.get("stronger_heal"))
@@ -5984,6 +6057,7 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
         # compose still runs Timescale/MySQL. Heal before we decide installed_db.
         healed_env, healed_to = heal_stale_sqlite_engine_env(current_env)
         if healed_to and healed_env != current_env:
+            job.destination_modified = True
             try:
                 if PASARGUARD_ENV.exists():
                     shutil.copy2(
@@ -6005,6 +6079,15 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
         else:
             job.log("Backup has no .env — keeping live panel settings")
             backup_env = current_env
+        # Validate/preserve/generate the panel encryption key before stopping the
+        # destination database or importing the source dump. The generated value
+        # stays in this in-memory environment until the normal atomic env merge.
+        current_env, encryption_key_source = _prepare_panel_encryption_key_env(backup_env, current_env)
+        install_env_snapshot = current_env
+        job.log(
+            f"Encryption-key preflight passed ({encryption_key_source}); "
+            "no key material is written to logs"
+        )
         # Prefer analyze() result (timescale manifest override); never trust live compose for backup label
         backup_db = analysis.get("backup_db") or detect_db_type_from_env(backup_env, prefer_compose=False)
         _picked_db = await _ask_restore_source_if_ambiguous(job, work, analysis, backup_db)
@@ -6043,6 +6126,14 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
             or cur_url_pwd
             or ""
         )
+        if (params.get("_force_target_db") or detect_db_type_from_env(current_env)
+                or get_pasarguard_db_type()) in ("postgresql", "timescaledb"):
+            from app.services.destination_guard import destination_identity
+
+            dest = destination_identity(current_env)
+            cur_user = dest["user"] or cur_user
+            cur_name = dest["database"] or cur_name
+            cur_pg_pass = dest["password"] or cur_pg_pass
         job.add_secret(cur_db_pass, cur_mysql_root, cur_pg_pass, cur_url_pwd)
 
         # Stage archive into official backup dir for traceability
@@ -6081,6 +6172,7 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
         if ts_min_version:
             job.log(f"Backup catalog requires TimescaleDB >= {ts_min_version}")
         if installed_db in ("timescaledb", "postgresql"):
+            job.destination_modified = True  # image alignment may change the server
             container = await _detect_db_container(job, installed_db)
             live_ver = None
             if container:
@@ -6155,6 +6247,7 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
         job.set_progress(40, "Restoring database...")
         from app.services.multiworker_stack import stop_panel_stack
 
+        job.destination_modified = True
         await stop_panel_stack(job)
 
         restore_engine = backup_db
@@ -6234,13 +6327,13 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
                     dump=dump_path,
                 )
                 svc = await _detect_db_container(job, restore_into or installed_db or backup_db)
-                # Backup preferred (globals may restore old roles); else install.
-                sync_pass = bak_pg_pass or bak_db_pass or cur_pg_pass or cur_db_pass or ""
+                # Installed secret wins: PgBouncer and compose already use it.
+                sync_pass = cur_pg_pass or cur_db_pass or bak_pg_pass or bak_db_pass or ""
                 if svc and sync_pass:
                     await _sync_pg_role_passwords(
                         job, svc, sync_pass,
-                        bak_user or cur_user or "postgres",
-                        bak_name or cur_name or "pasarguard",
+                        cur_user or bak_user or "postgres",
+                        cur_name or bak_name or "pasarguard",
                     )
         else:
             raise RuntimeError(f"Unsupported backup database: {backup_db}")
@@ -6304,14 +6397,14 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
                     )
                 )
             elif family_eng in ("postgresql", "timescaledb"):
-                # PG globals.sql can restore backup role secrets — prefer backup.
+                # Keep the installed credentials; roles are re-aligned to them.
                 same_pass = (
-                    bak_pg_pass or bak_db_pass
-                    or cur_pg_pass or cur_db_pass or ""
+                    cur_pg_pass or cur_db_pass
+                    or bak_pg_pass or bak_db_pass or ""
                 )
                 same_root = ""
                 same_pg = same_pass
-                used_install_secret = not bool(bak_pg_pass or bak_db_pass)
+                used_install_secret = bool(cur_pg_pass or cur_db_pass)
             else:
                 same_pass = bak_db_pass or bak_pg_pass or bak_mysql_root or ""
                 same_root = bak_mysql_root or same_pass or ""
@@ -6329,6 +6422,9 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
                 "DB_USER": bak_user or cur_user,
                 "DB_NAME": bak_name or cur_name,
             }
+            if family_eng in ("postgresql", "timescaledb"):
+                preserve["DB_USER"] = cur_user or bak_user
+                preserve["DB_NAME"] = cur_name or bak_name
             if family_eng in ("mysql", "mariadb"):
                 preserve["MYSQL_ROOT_PASSWORD"] = same_root
             elif family_eng in ("postgresql", "timescaledb"):
@@ -6506,8 +6602,10 @@ async def _restore_backup(job: MigrationJob, params: dict, analysis: dict) -> di
                     or ""
                 )
             else:
+                verify_user = cur_user or bak_user or verify_user
+                verify_db = cur_name or bak_name or verify_db
                 verify_pass = (
-                    bak_db_pass or bak_pg_pass or bak_mysql_root
+                    cur_pg_pass or cur_db_pass or bak_db_pass or bak_pg_pass
                     or live_admin.get("password") or ""
                 )
         if (
@@ -7610,6 +7708,15 @@ async def _restore_postgres(
                 break
         return n >= 3, f"core_tables={n}"
 
+    async def ensure_source_role(role: str | None) -> None:
+        """Let ``OWNER TO <source role>`` statements load on the destination."""
+        if not role or role == user or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", role):
+            return
+        await psql(
+            "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = "
+            f"'{role}') THEN CREATE ROLE \"{role}\" NOLOGIN; END IF; END $$;"
+        )
+
     async def restore_dump_file(dbn: str, path: Path, *, tolerant: bool) -> tuple[bool, str]:
         """Import a plain-SQL dump with orphan-FK tolerance, then heal leftovers.
 
@@ -7968,11 +8075,20 @@ async def _restore_postgres(
             )
             await proc.communicate(input=gtext.encode("utf-8"))
 
-        for line in manifest.read_text(encoding="utf-8", errors="ignore").splitlines():
-            parts = line.split("\t")
+        rows = [
+            line.split("\t")
+            for line in manifest.read_text(encoding="utf-8", errors="ignore").splitlines()
+        ]
+        src_db = read_env_var(backup_env, "DB_NAME") or read_env_var(backup_env, "POSTGRES_DB")
+        dump_dbs = {r[0] for r in rows if len(r) >= 4}
+        for parts in rows:
             if len(parts) < 4:
                 continue
             dbn, owner, has_ts, filename = parts[0], parts[1], parts[2], parts[3]
+            if dbn == src_db and db_name != src_db and db_name not in dump_dbs:
+                job.log(f"Source database {dbn} → destination database {db_name}")
+                await ensure_source_role(owner)
+                dbn, owner = db_name, user
             filename = safe_upload_name(filename)
             dump_path = root / "pg_dump" / filename
             if not dump_path.exists():
@@ -8149,6 +8265,9 @@ async def _restore_postgres(
         )
         await proc.communicate(input=gtext.encode("utf-8"))
 
+    await ensure_source_role(
+        read_env_var(backup_env, "DB_USER") or read_env_var(backup_env, "POSTGRES_USER")
+    )
     await psql(
         f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
         f"WHERE datname = '{db_name}' AND pid <> pg_backend_pid();"
@@ -8238,6 +8357,45 @@ async def _restore_postgres(
     return
 
 
+def _prepare_panel_encryption_key_env(backup_env: str, current_env: str) -> tuple[str, str]:
+    """Return a current env containing a valid persistent Fernet key.
+
+    The source key takes precedence because the restored records come from the
+    source and replace the destination database. The destination key is kept
+    when the backup has none; if neither exists a random key is generated.
+    """
+    current_key = read_env_var(current_env, "PASARGUARD_ENCRYPTION_KEY")
+    backup_key = read_env_var(backup_env, "PASARGUARD_ENCRYPTION_KEY")
+
+    def valid(value: str | None) -> bool:
+        if not value or not re.fullmatch(r"[A-Za-z0-9_-]{43}=", value.strip()):
+            return False
+        try:
+            return len(base64.urlsafe_b64decode(value.strip().encode("ascii"))) == 32
+        except (ValueError, UnicodeEncodeError):
+            return False
+
+    if current_key and not valid(current_key):
+        raise RuntimeError(
+            "The installed IDONT-PANEL PASARGUARD_ENCRYPTION_KEY is invalid. "
+            "Migration stopped before modifying the destination; restore the original key first."
+        )
+    if backup_key and not valid(backup_key):
+        raise RuntimeError(
+            "The source backup contains an invalid PASARGUARD_ENCRYPTION_KEY. "
+            "Migration stopped rather than silently replacing a potentially required key."
+        )
+
+    if backup_key:
+        key, source = backup_key, "source backup key"
+    elif current_key:
+        key, source = current_key, "existing destination key"
+    else:
+        key, source = base64.urlsafe_b64encode(os.urandom(32)).decode("ascii"), "newly generated destination key"
+
+    return _set_env_var(current_env, "PASARGUARD_ENCRYPTION_KEY", key), source
+
+
 async def _merge_env_after_restore(
     job: MigrationJob,
     backup_env: str,
@@ -8259,18 +8417,20 @@ async def _merge_env_after_restore(
     import re as _re
 
     text = backup_env
-    # Preserve the installed IDONT-PANEL encryption key. Node credentials and
-    # WARP profiles may be encrypted with it; replacing it from an unrelated
-    # source backup would make existing destination secrets undecryptable.
-    current_encryption_key = read_env_var(current_env, "PASARGUARD_ENCRYPTION_KEY")
-    if current_encryption_key:
-        text = _set_env_var(text, "PASARGUARD_ENCRYPTION_KEY", current_encryption_key)
-    # Retain IDONT-only environment settings that do not exist in older
-    # PasarGuard/PGClockMG backups (for example the secondary subscription port).
-    for match in _re.finditer(r"(?m)^\s*(IDONTPANEL_[A-Z0-9_]+)\s*=\s*(.*?)\s*$", current_env):
+    current_env, key_source = _prepare_panel_encryption_key_env(backup_env, current_env)
+    encryption_key = read_env_var(current_env, "PASARGUARD_ENCRYPTION_KEY")
+    text = _set_env_var(text, "PASARGUARD_ENCRYPTION_KEY", encryption_key)
+    job.log(f"Persistent IDONT-PANEL encryption key preserved/prepared ({key_source}); key value was not logged")
+    # Keep every destination setting the source backup does not define.
+    for match in _re.finditer(r"(?m)^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(.*?)[ \t]*$", current_env):
         key, value = match.group(1), match.group(2)
+        if key == "SQLALCHEMY_DATABASE_URL":
+            continue
         if read_env_var(text, key) is None:
-            text = _set_env_var(text, key, value)
+            text = _set_env_var(text, key, value.strip("\"'"))
+    for key in ("POSTGRES_USER", "POSTGRES_DB"):
+        if target_db in ("postgresql", "timescaledb") and read_env_var(current_env, key) is None:
+            text = _unset_env_var(text, key)
     # Only fill panel listen settings if backup omitted them
     for key in (
         "UVICORN_PORT", "UVICORN_HOST", "UVICORN_ROOT_PATH",
@@ -8313,8 +8473,10 @@ async def _merge_env_after_restore(
     # missing/loopback values to the standard container-wide listener.
     panel_host = (read_env_var(text, "UVICORN_HOST") or "").strip().strip('"').strip("'").lower()
     if panel_host in ("", "localhost", "127.0.0.1", "::1", "[::1]"):
-        text = _set_env_var(text, "UVICORN_HOST", "0.0.0.0")
-        job.log("UVICORN_HOST normalized to 0.0.0.0 for external panel access")
+        # Never widen an intentional loopback bind (reverse-proxy setups).
+        wanted = read_env_var(current_env, "UVICORN_HOST") or panel_host or "0.0.0.0"
+        text = _set_env_var(text, "UVICORN_HOST", wanted)
+        job.log(f"UVICORN_HOST set to {wanted}")
 
     # Strip foreign-engine secrets left over from a Timescale/Postgres backup
     # when converting into MySQL/MariaDB (and the reverse).

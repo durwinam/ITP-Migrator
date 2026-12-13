@@ -14,13 +14,22 @@ from app.services.prerequisites import is_pasarguard_installed
 class PasarguardToProMigrator(BaseMigrator):
     async def run(self, params: dict) -> dict:
         upload_id = params.get("upload_id")
-        if not upload_id:
+        bundle_id = params.get("upload_bundle_id")
+        if upload_id:
+            analysis = analyze_pasarguard_backup(upload_id=upload_id)
+        elif bundle_id:
+            # Migration Center stores the full source archive under upload_bundle_id.
+            # Resolve the original ZIP; do not pass its extracted workspace as a ZIP.
+            from app.services.upload_bundle import get_bundle_zip_path
+
+            archive_path = get_bundle_zip_path(str(bundle_id))
+            analysis = analyze_pasarguard_backup(path=archive_path)
+        else:
             raise RuntimeError("A full original PasarGuard backup ZIP is required")
         if not is_pasarguard_installed():
             raise RuntimeError("IDONT-PANEL must be installed and running as the destination")
 
         self.job.set_progress(5, "Analyzing original PasarGuard backup...")
-        analysis = analyze_pasarguard_backup(upload_id=upload_id)
         if not analysis.get("ok"):
             reasons = [w.get("en") for w in analysis.get("warnings", []) if w.get("en")]
             raise RuntimeError("Original PasarGuard backup validation failed: " + "; ".join(reasons))

@@ -2892,6 +2892,48 @@ def write_docker_env_file(src: Path) -> Path:
     return Path(path)
 
 
+def _read_idont_panel_encryption_key() -> str:
+    """Read and validate the persistent IDONT-PANEL Fernet key without logging it.
+
+    The key belongs to the destination panel environment, not the source
+    PasarGuard backup. Never generate/rotate it in this runner.
+    """
+    import base64
+    import re
+
+    try:
+        env_text = PASARGUARD_ENV.read_text(encoding="utf-8", errors="ignore")
+    except OSError as exc:
+        raise RuntimeError(
+            f"Cannot read IDONT-PANEL environment file: {PASARGUARD_ENV}"
+        ) from exc
+
+    values = re.findall(
+        r"(?m)^\s*(?:export\s+)?PASARGUARD_ENCRYPTION_KEY\s*=\s*(.*?)\s*$",
+        env_text,
+    )
+    raw = values[-1].strip() if values else ""
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ("\"", "'"):
+        raw = raw[1:-1]
+    if not raw:
+        raise RuntimeError(
+            "IDONT-PANEL PASARGUARD_ENCRYPTION_KEY is missing. "
+            "Run the ITP-Migrator encryption-key preflight and persist the key "
+            "in /opt/idontpanel/.env before Alembic upgrade."
+        )
+    try:
+        decoded = base64.urlsafe_b64decode(raw.encode("ascii"))
+    except Exception as exc:
+        raise RuntimeError(
+            "IDONT-PANEL PASARGUARD_ENCRYPTION_KEY is not a valid Fernet key."
+        ) from exc
+    if len(decoded) != 32 or len(raw) != 44:
+        raise RuntimeError(
+            "IDONT-PANEL PASARGUARD_ENCRYPTION_KEY is not a valid Fernet key."
+        )
+    return raw
+
+
 async def _run_pasarguard_alembic_once(
     migrator,
     *args: str,
@@ -2929,27 +2971,44 @@ async def _run_pasarguard_alembic_once(
     except Exception:
         pass
 
-    cmd: list[str] = ["docker", "run", "--rm", *net_args]
-    cmd.extend([
-        "-e", f"SQLALCHEMY_DATABASE_URL={url}",
-        "-v", f"{PASARGUARD_DATA}:/var/lib/pasarguard",
-        "-w", "/code",
-        "--entrypoint", "python",
-        image, "-m", "alembic", *args,
-    ])
-    if attempt_timeout is None:
-        if url_engine == "sqlite":
-            attempt_timeout = _ALEMBIC_TIMEOUT_SQLITE
-        else:
-            attempt_timeout = _ALEMBIC_TIMEOUT_EMPTY_PG
+    # The panel's migration reads runtime_settings.encryption_key. Passing only
+    # SQLALCHEMY_DATABASE_URL (the old behavior) made the host preflight pass
+    # while the one-shot panel container failed with a missing Fernet key.
+    # Use a private, key-only env file so secrets never appear in argv/logs and
+    # unrelated panel credentials are not exposed to the migration container.
+    encryption_key = _read_idont_panel_encryption_key()
+    key_fd, key_env_path = tempfile.mkstemp(prefix="idont-alembic-key-", suffix=".env")
     try:
-        ok, out = await migrator._run_cmd(cmd, timeout=int(attempt_timeout))
-    except FileNotFoundError:
-        return False, "docker command not found"
-    if ok or _alembic_output_indicates_success(out or ""):
-        return True, out or ""
-    return False, out or ""
-
+        import os
+        os.fchmod(key_fd, 0o600)
+        with os.fdopen(key_fd, "w", encoding="utf-8") as key_env_file:
+            key_env_file.write(f"PASARGUARD_ENCRYPTION_KEY={encryption_key}\n")
+        cmd: list[str] = ["docker", "run", "--rm", *net_args]
+        cmd.extend([
+            "--env-file", key_env_path,
+            "-e", f"SQLALCHEMY_DATABASE_URL={url}",
+            "-v", f"{PASARGUARD_DATA}:/var/lib/pasarguard",
+            "-w", "/code",
+            "--entrypoint", "python",
+            image, "-m", "alembic", *args,
+        ])
+        if attempt_timeout is None:
+            if url_engine == "sqlite":
+                attempt_timeout = _ALEMBIC_TIMEOUT_SQLITE
+            else:
+                attempt_timeout = _ALEMBIC_TIMEOUT_EMPTY_PG
+        try:
+            ok, out = await migrator._run_cmd(cmd, timeout=int(attempt_timeout))
+        except FileNotFoundError:
+            return False, "docker command not found"
+        if ok or _alembic_output_indicates_success(out or ""):
+            return True, out or ""
+        return False, out or ""
+    finally:
+        try:
+            Path(key_env_path).unlink(missing_ok=True)
+        except OSError:
+            pass
 
 async def _run_pasarguard_alembic(
     migrator,

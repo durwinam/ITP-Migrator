@@ -451,6 +451,19 @@ def get_bundle_status(bundle_id: str) -> dict | None:
     )
 
 
+def get_bundle_zip_path(bundle_id: str) -> Path:
+    """Return the validated original archive uploaded in a bundle_zip slot."""
+    manifest = _load_manifest(bundle_id)
+    slot = (manifest.get("slots") or {}).get("bundle_zip") or {}
+    if not slot.get("ok") or not slot.get("path"):
+        raise FileNotFoundError("The migration bundle has no valid full backup ZIP")
+    base = bundle_dir(bundle_id).resolve()
+    archive = Path(str(slot["path"])).resolve()
+    if not archive.is_relative_to(base) or not archive.is_file():
+        raise FileNotFoundError("The uploaded backup archive is missing or outside its bundle")
+    return archive
+
+
 def prepare_bundle_workspace(bundle_id: str) -> Path:
     """Merge all bundle slots into a single work directory for migrators."""
     manifest = _load_manifest(bundle_id)

@@ -1296,7 +1296,7 @@ def create_backup_bundle(*, trigger: str = "manual") -> dict:
             "error": None,
         }
     result = _create_backup_into(job_id, trigger=trigger)
-    # Safety snapshots remain local; Bridge has no standalone backup-delivery panel.
+    # Safety snapshots remain local; ITP-Migrator has no standalone backup-delivery panel.
     try:
         BACKUP_JOBS_DIR.mkdir(parents=True, exist_ok=True)
         (BACKUP_JOBS_DIR / f"{job_id}.json").write_text(
@@ -1345,7 +1345,7 @@ def start_backup_async(*, trigger: str = "manual") -> dict:
             with _jobs_lock:
                 _jobs[job_id] = result
             # Telegram must never block backup completion or hold the create lock.
-            # Bridge creates only local safety snapshots. No automatic external delivery.
+            # ITP-Migrator creates only local safety snapshots. No automatic external delivery.
         except Exception as exc:
             with _jobs_lock:
                 j = _jobs.get(job_id) or job

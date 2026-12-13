@@ -86,6 +86,7 @@ MIGRATION_ABORT_IF_ZERO = frozenset({
     "nodes",
     "hosts",
     "admins",
+    "admin_roles",
     "settings",
 })
 
@@ -97,6 +98,7 @@ STRICT_COMPLETE_TABLES = frozenset({
     "groups",
     "nodes",
     "admins",
+    "admin_roles",
     "admin_login_history",
     "settings",
     "users_groups_association",
@@ -115,6 +117,7 @@ VERIFY_TABLES = (
     "nodes",
     "inbounds",
     "admins",
+    "admin_roles",
     "admin_login_history",
     "settings",
     "users_groups_association",

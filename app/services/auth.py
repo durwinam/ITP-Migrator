@@ -11,7 +11,7 @@ from pathlib import Path
 from app.config import BASE_DIR
 
 TOKEN_FILE = BASE_DIR / ".access_token"
-COOKIE_NAME = "pgp_bridge_session"
+COOKIE_NAME = "itp_migrator_session"
 COOKIE_MAX_AGE = 12 * 60 * 60
 
 _cached_token: str | None = None
@@ -66,7 +66,7 @@ def get_token() -> str:
     """Access token for this install.
 
     Prefer the on-disk file (so ``cat .access_token`` always works). Fall back to
-    ``PG_MIGRATOR_TOKEN`` and persist it to disk when the file is missing. Generate
+    ``ITP_MIGRATOR_TOKEN`` (or the legacy ``PG_MIGRATOR_TOKEN``) and persist it to disk when the file is missing. Generate
     a new token on first start when neither exists.
     """
     global _cached_token
@@ -78,7 +78,7 @@ def get_token() -> str:
         _cached_token = file_token
         return _cached_token
 
-    env_token = (os.environ.get("PG_MIGRATOR_TOKEN") or "").strip()
+    env_token = (os.environ.get("ITP_MIGRATOR_TOKEN") or os.environ.get("PG_MIGRATOR_TOKEN") or "").strip()
     if env_token:
         try:
             _write_token_file(env_token)

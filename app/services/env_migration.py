@@ -87,16 +87,32 @@ def public_password_candidates(candidates: list[dict] | None) -> list[dict]:
     return out
 
 
-def migration_primary_key(candidates: list[dict], db_type: str | None) -> str | None:
+def _is_idont_target_env(text: str | None) -> bool:
+    """Detect the installed IDONT-PANEL env layout (not a legacy source backup)."""
+    body = text or ""
+    image = (read_env_var(body, "IDONTPANEL_IMAGE") or "").lower()
+    marker = (read_env_var(body, "IDONT_PANEL") or "").lower()
+    user = (read_env_var(body, "DB_USER") or "").lower()
+    return bool(
+        "idont" in image
+        or marker in {"1", "true", "yes", "on"}
+        or (user == "idontpanel" and read_env_var(body, "DB_PASSWORD"))
+    )
+
+
+def migration_primary_key(candidates: list[dict], db_type: str | None, *, prefer_idont_target: bool = False) -> str | None:
     if not candidates:
         return None
+    prefer_idont_target = prefer_idont_target or any(
+        c.get("idont_target_env") for c in candidates
+    )
     if db_type in ("mysql", "mariadb"):
         order = [
             "MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD", "DB_PASSWORD",
             "SQLALCHEMY_DATABASE_URL",
         ]
     elif db_type in ("postgresql", "timescaledb"):
-        order = ["POSTGRES_PASSWORD", "DB_PASSWORD", "SQLALCHEMY_DATABASE_URL"]
+        order = (["DB_PASSWORD", "POSTGRES_PASSWORD", "SQLALCHEMY_DATABASE_URL"] if prefer_idont_target else ["POSTGRES_PASSWORD", "DB_PASSWORD", "SQLALCHEMY_DATABASE_URL"])
     else:
         order = [
             "DB_PASSWORD", "MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD",
@@ -128,7 +144,7 @@ def extract_env_password_candidates(text: str, db_type: str | None = None) -> li
     if db_type in ("mysql", "mariadb"):
         keys = ["MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD", "DB_PASSWORD"]
     elif db_type in ("postgresql", "timescaledb"):
-        keys = ["POSTGRES_PASSWORD", "DB_PASSWORD"]
+        keys = (["DB_PASSWORD", "POSTGRES_PASSWORD"] if _is_idont_target_env(text) else ["POSTGRES_PASSWORD", "DB_PASSWORD"])
     else:
         keys = ["DB_PASSWORD", "MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD", "POSTGRES_PASSWORD"]
 
@@ -148,6 +164,7 @@ def extract_env_password_candidates(text: str, db_type: str | None = None) -> li
             "masked": mask_password(val),
             "quoted_preview": f'"{mask_password(val)}"',
             "duplicate_value": False,
+            "idont_target_env": _is_idont_target_env(text),
         })
 
     for key in keys:
@@ -163,7 +180,7 @@ def extract_env_password_candidates(text: str, db_type: str | None = None) -> li
         url_pwd = parse_sqlalchemy_url(url, text).get("password")
         _add("SQLALCHEMY_DATABASE_URL", url_pwd)
 
-    primary = migration_primary_key(candidates, db_type)
+    primary = migration_primary_key(candidates, db_type, prefer_idont_target=_is_idont_target_env(text))
     for c in candidates:
         c["used_for_migration"] = c["key"] == primary
     return candidates
@@ -179,7 +196,7 @@ def pick_primary_env_password(candidates: list[dict], db_type: str | None) -> st
             "SQLALCHEMY_DATABASE_URL",
         ]
     elif db_type in ("postgresql", "timescaledb"):
-        order = ["POSTGRES_PASSWORD", "DB_PASSWORD", "SQLALCHEMY_DATABASE_URL"]
+        order = (["DB_PASSWORD", "POSTGRES_PASSWORD", "SQLALCHEMY_DATABASE_URL"] if any(c.get("idont_target_env") for c in candidates) else ["POSTGRES_PASSWORD", "DB_PASSWORD", "SQLALCHEMY_DATABASE_URL"])
     else:
         order = [
             "DB_PASSWORD", "MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD",
@@ -530,6 +547,26 @@ _DEFAULTS = {
 }
 
 
+def _is_idont_panel_env(text: str | None) -> bool:
+    """Recognize the IDONT installer layout even after a source .env was merged.
+
+    PasarGuard backups may add legacy POSTGRES_* values to the destination .env.
+    Those values must not outrank IDONT-PANEL's installer-owned DB_* settings.
+    """
+    raw = text or ""
+    if any(read_env_var(raw, key) for key in (
+        "IDONTPANEL_IMAGE", "IDONTPANEL_BRAND_NAME", "IDONTPANEL_NETWORK_CONFIG",
+    )):
+        return True
+    if "idontpanel" in str(PASARGUARD_ENV.parent).lower():
+        return True
+    db_user = read_env_var(raw, "DB_USER")
+    db_password = read_env_var(raw, "DB_PASSWORD")
+    url = read_env_var(raw, "SQLALCHEMY_DATABASE_URL") or ""
+    parsed = parse_sqlalchemy_url(url, raw) if url else {}
+    return bool(db_user and db_password and parsed.get("user") == db_user)
+
+
 def get_pasarguard_target_connection(
     target_db: str,
     password_override: str | None = None,
@@ -606,22 +643,29 @@ def get_pasarguard_target_connection(
             or defaults["port"]
         )
     elif target_db in ("postgresql", "timescaledb"):
+        idont_layout = _is_idont_panel_env(text)
         conn["user"] = (
-            compose_db.get("user")
+            (read_env_var(text, "DB_USER") if idont_layout else None)
+            or compose_db.get("user")
             or parsed.get("user")
+            or read_env_var(text, "DB_USER")
             or read_env_var(text, "POSTGRES_USER")
             or defaults["user"]
         )
         conn["password"] = (
             password_override
+            or (read_env_var(text, "DB_PASSWORD") if idont_layout else None)
             or compose_db.get("password")
             or parsed.get("password")
+            or read_env_var(text, "DB_PASSWORD")
             or read_env_var(text, "POSTGRES_PASSWORD")
             or defaults["password"]
         )
         conn["database"] = (
-            compose_db.get("database")
+            (read_env_var(text, "DB_NAME") if idont_layout else None)
+            or compose_db.get("database")
             or parsed.get("database")
+            or read_env_var(text, "DB_NAME")
             or read_env_var(text, "POSTGRES_DB")
             or defaults["database"]
         )
@@ -684,9 +728,17 @@ def get_pasarguard_admin_connection(
             or "3306"
         )
     elif target_db in ("postgresql", "timescaledb"):
-        conn["user"] = read_env_var(text or "", "POSTGRES_USER") or "postgres"
+        idont_layout = _is_idont_panel_env(text)
+        conn["user"] = (
+            (read_env_var(text or "", "DB_USER") if idont_layout else None)
+            or read_env_var(text or "", "POSTGRES_USER")
+            or read_env_var(text or "", "DB_USER")
+            or conn.get("user")
+            or "postgres"
+        )
         conn["password"] = (
             password_override
+            or (read_env_var(text or "", "DB_PASSWORD") if idont_layout else None)
             or read_env_var(text or "", "POSTGRES_PASSWORD")
             or read_env_var(text or "", "DB_PASSWORD")
             or conn.get("password")

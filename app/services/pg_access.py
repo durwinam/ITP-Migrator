@@ -45,7 +45,7 @@ def _server_ip() -> str:
     # Ask a plain-text IP endpoint for the NAT egress address in that case.
     for endpoint in ("https://api.ipify.org", "https://checkip.amazonaws.com"):
         try:
-            request = urllib.request.Request(endpoint, headers={"User-Agent": "IDONT-PANEL-Bridge/1.5.6"})
+            request = urllib.request.Request(endpoint, headers={"User-Agent": "ITP-Migrator/1.5.15"})
             with urllib.request.urlopen(request, timeout=2.5) as response:
                 candidate = response.read(64).decode("ascii", errors="ignore").strip()
             parsed = ipaddress.ip_address(candidate)

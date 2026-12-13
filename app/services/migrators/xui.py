@@ -2807,11 +2807,28 @@ class XuiMigrator(BaseMigrator):
                 or ""
             )
         elif target_db in ("postgresql", "timescaledb"):
-            sync_pwd = (
-                read_env_var(env, "POSTGRES_PASSWORD")
-                or read_env_var(env, "DB_PASSWORD")
-                or ""
+            db_user_env = read_env_var(env, "DB_USER")
+            postgres_user_env = read_env_var(env, "POSTGRES_USER")
+            idont_db_layout = bool(
+                read_env_var(env, "IDONTPANEL_IMAGE")
+                or read_env_var(env, "IDONTPANEL_BRAND_NAME")
+                or (db_user_env and not postgres_user_env)
             )
+            # IDONT-PANEL's installer uses DB_USER/DB_PASSWORD in Compose.
+            # A POSTGRES_PASSWORD inherited from a PasarGuard backup must not
+            # override the target installation's database password.
+            if idont_db_layout:
+                sync_pwd = (
+                    read_env_var(env, "DB_PASSWORD")
+                    or read_env_var(env, "POSTGRES_PASSWORD")
+                    or ""
+                )
+            else:
+                sync_pwd = (
+                    read_env_var(env, "POSTGRES_PASSWORD")
+                    or read_env_var(env, "DB_PASSWORD")
+                    or ""
+                )
         else:
             sync_pwd = read_env_var(env, "DB_PASSWORD") or ""
         admin = get_target_connection(self.params) or {}
@@ -2852,6 +2869,7 @@ class XuiMigrator(BaseMigrator):
                 live = await resolve_live_admin_connection(
                     self, target_db, env_text=env,
                 )
+                sync_pwd = live.get("password") or sync_pwd
             except Exception:
                 live = {**admin, "db_type": target_db, "password": sync_pwd}
             await sync_postgres_roles_to_app_password(

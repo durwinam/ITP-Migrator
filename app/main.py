@@ -43,7 +43,7 @@ from app.services.auth import (
 )
 from app.config import WEB_PORT
 
-APP_VERSION = "1.5.10"
+APP_VERSION = "1.5.15"
 
 
 @asynccontextmanager
@@ -455,7 +455,7 @@ async def api_pasarguard_restore_choice(job_id: str, body: dict):
 @app.get("/healthz")
 async def healthz():
     """Unauthenticated local readiness probe; exposes no secrets."""
-    return {"ok": True, "service": "pgp-bridge", "version": APP_VERSION, "bind": "0.0.0.0", "port": WEB_PORT}
+    return {"ok": True, "service": "itp-migrator", "version": APP_VERSION, "bind": "0.0.0.0", "port": WEB_PORT}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -476,14 +476,14 @@ async def api_system_check():
     return get_system_status()
 
 
-@app.get("/api/bridge/health")
-async def api_bridge_health():
+@app.get("/api/itp/health")
+async def api_itp_health():
     """Lightweight readiness endpoint used by installer and browser diagnostics."""
     from app.config import BASE_DIR, PASARGUARD_DIR, PASARGUARD_ENV, WORK_DIR, BACKUP_DIR
     from app.services.prerequisites import is_docker_running, is_pasarguard_installed
     return {
         "ok": True,
-        "service": "pgp-bridge",
+        "service": "itp-migrator",
         "version": APP_VERSION,
         "paths": {
             "state": str(BASE_DIR), "target": str(PASARGUARD_DIR),
@@ -958,5 +958,5 @@ async def api_self_uninstall_preview():
 
 @app.post("/api/self-uninstall")
 async def api_self_uninstall():
-    """Remove ITP-Migrator service and /opt/pgp-bridge after a short delay."""
+    """Remove ITP-Migrator service and /opt/itp-migrator after a short delay."""
     return await schedule_self_uninstall(delay_sec=2.0)

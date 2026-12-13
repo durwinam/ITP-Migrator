@@ -1,6 +1,6 @@
 <div dir="rtl" align="right">
 
-> 🛡️ **`v1.5.10`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی
+> 🛡️ **`v1.5.17`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی
 > ⚠️ پیش از هر مهاجرت یا Restore، از مقصد بکاپ کامل بگیرید. عملیات تغییردهنده تا زمان ساخت و تأیید بکاپ ایمنی مسدود می‌ماند.
 
 <p align="center">
@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/durwinam/ITP-Migrator"><img src="https://img.shields.io/badge/GitHub-ITP--Migrator-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
   <a href="https://t.me/idontproject"><img src="https://img.shields.io/badge/Telegram-idontproject-26A5E4?style=for-the-badge&logo=telegram" alt="Telegram"></a>
-  <img src="https://img.shields.io/badge/Version-v1.5.10-16a34a?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.5.17-16a34a?style=for-the-badge" alt="Version">
 </p>
 
 <div dir="rtl" align="center">
@@ -113,12 +113,12 @@ sudo bash install.sh uninstall
 
 | مورد | مسیر / مقدار |
 |---|---|
-| برنامه | `/opt/pgp-bridge` |
-| داده‌های پایدار | `/var/lib/pgp-bridge` |
+| برنامه | `/opt/itp-migrator` |
+| داده‌های پایدار | `/var/lib/itp-migrator` |
 | منبع PasarGuard | `/opt/pasarguard` |
 | مقصد IDONT-PANEL | `/opt/idontpanel` |
 | داده‌های مقصد Pro | `/var/lib/idontpanel` |
-| سرویس systemd | `pgp-bridge` |
+| سرویس systemd | `itp-migrator` |
 | پورت وب | تصادفی و آزاد در هر نصب/به‌روزرسانی؛ امکان تعیین دستی پورت وجود دارد |
 
 ## 🌐 دسترسی به وب‌پنل
@@ -152,13 +152,13 @@ sudo ITP_MIGRATOR_PUBLIC_HOST=YOUR_PUBLIC_IP bash install.sh update
 
 ```bash
 # وضعیت سرویس
-systemctl status pgp-bridge
+systemctl status itp-migrator
 
 # گزارش زنده
-journalctl -u pgp-bridge -f
+journalctl -u itp-migrator -f
 
 # مشاهده توکن دسترسی (محرمانه)
-sudo cat /var/lib/pgp-bridge/.access_token
+sudo cat /var/lib/itp-migrator/.access_token
 
 # به‌روزرسانی از پوشهٔ Release استخراج‌شده
 sudo bash install.sh update

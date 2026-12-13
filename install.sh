@@ -2,19 +2,19 @@
 # ITP-Migrator installer — isolated from Panel, Node, DB and Faza services.
 set -Eeuo pipefail
 APP_NAME="ITP-Migrator"
-APP_VERSION="1.5.10"
-SERVICE="pgp-bridge"
-INSTALL_DIR="${ITP_MIGRATOR_INSTALL_DIR:-${PGP_BRIDGE_INSTALL_DIR:-/opt/pgp-bridge}}"
-STATE_DIR="${ITP_MIGRATOR_STATE_DIR:-${PGP_BRIDGE_STATE_DIR:-/var/lib/pgp-bridge}}"
-SYSTEMD_DIR="${PGP_BRIDGE_SYSTEMD_DIR:-/etc/systemd/system}"
+APP_VERSION="1.5.17"
+SERVICE="itp-migrator"
+INSTALL_DIR="${ITP_MIGRATOR_INSTALL_DIR:-/opt/itp-migrator}"
+STATE_DIR="${ITP_MIGRATOR_STATE_DIR:-/var/lib/itp-migrator}"
+SYSTEMD_DIR="${ITP_MIGRATOR_SYSTEMD_DIR:-/etc/systemd/system}"
 UNIT="${SYSTEMD_DIR}/${SERVICE}.service"
-BACKUP_ROOT="${ITP_MIGRATOR_CLEAN_BACKUP_DIR:-${PGP_BRIDGE_CLEAN_BACKUP_DIR:-/var/backups/pgp-bridge}}"
-PORT_OVERRIDE="${ITP_MIGRATOR_PORT:-${PGP_BRIDGE_PORT:-${PG_MIGRATOR_PORT:-}}}"
+BACKUP_ROOT="${ITP_MIGRATOR_CLEAN_BACKUP_DIR:-/var/backups/itp-migrator}"
+PORT_OVERRIDE="${ITP_MIGRATOR_PORT:-${PG_MIGRATOR_PORT:-}}"
 PORT="${PORT_OVERRIDE:-}"
 WEB_PORT="$PORT"
-SOURCE_DIR="${PG_MIGRATOR_SOURCE_PASARGUARD_DIR:-/opt/pasarguard}"
-TARGET_DIR="${PG_MIGRATOR_IDONT_PANEL_DIR:-${PG_MIGRATOR_PASARGUARD_DIR:-/opt/idontpanel}}"
-TARGET_DATA="${PG_MIGRATOR_IDONT_PANEL_DATA:-${PG_MIGRATOR_PASARGUARD_DATA:-/var/lib/idontpanel}}"
+SOURCE_DIR="${ITP_MIGRATOR_SOURCE_PASARGUARD_DIR:-${PG_MIGRATOR_SOURCE_PASARGUARD_DIR:-/opt/pasarguard}}"
+TARGET_DIR="${ITP_MIGRATOR_IDONT_PANEL_DIR:-${PG_MIGRATOR_IDONT_PANEL_DIR:-${PG_MIGRATOR_PASARGUARD_DIR:-/opt/idontpanel}}}"
+TARGET_DATA="${ITP_MIGRATOR_IDONT_PANEL_DATA:-${PG_MIGRATOR_IDONT_PANEL_DATA:-${PG_MIGRATOR_PASARGUARD_DATA:-/var/lib/idontpanel}}}"
 C_RESET='\033[0m'; C_BOLD='\033[1m'; C_CYAN='\033[36m'; C_GREEN='\033[32m'; C_YELLOW='\033[33m'; C_RED='\033[31m'; C_DIM='\033[2m'
 log(){ printf '%b\n' "${C_CYAN}[ITP-Migrator]${C_RESET} $*"; }
 ok(){ printf '%b\n' "${C_GREEN}[OK]${C_RESET} $*"; }
@@ -31,7 +31,7 @@ server_ip(){
   # Return a verified public IPv4 (or an explicitly configured public host).
   # Never silently substitute the first hostname -I address: it is often a
   # Docker bridge/private interface and creates a misleading browser URL.
-  local candidate="${ITP_MIGRATOR_PUBLIC_HOST:-${PGP_BRIDGE_PUBLIC_HOST:-}}" external endpoint
+  local candidate="${ITP_MIGRATOR_PUBLIC_HOST:-}" external endpoint
   if [[ -n "$candidate" ]]; then
     if python3 - "$candidate" <<'PYHOST' >/dev/null 2>&1
 import ipaddress, re, sys
@@ -87,7 +87,7 @@ PYPORT
 choose_port(){
   local input active_port
   # Each install/update gets a freshly selected random port unless the operator
-  # explicitly supplies ITP_MIGRATOR_PORT/PGP_BRIDGE_PORT or enters a port at the prompt.
+  # explicitly supplies ITP_MIGRATOR_PORT or enters a port at the prompt.
   if [[ -n "$PORT_OVERRIDE" ]]; then
     PORT="$PORT_OVERRIDE"
   elif [[ -n "${PORT:-}" ]]; then
@@ -129,8 +129,7 @@ set_unit_port(){
   local port="$1"
   valid_port "$port" || return 1
   sed -i -E \
-    -e "s/(Environment=PG_MIGRATOR_PORT=)[0-9]+/\\1${port}/" \
-    -e "s/(Environment=PGP_BRIDGE_PORT=)[0-9]+/\\1${port}/" \
+    -e "s/(Environment=ITP_MIGRATOR_PORT=)[0-9]+/\\1${port}/" \
     -e "s/(--port )[0-9]+/\\1${port}/" "$UNIT"
 }
 verify_web_ready(){
@@ -146,7 +145,7 @@ verify_web_ready(){
   # Test the exact secret-path entry, not /access or query-string fallback.
   if ! curl -fsS --max-time 8 -c "$cookie" -b "$cookie" "$base/$token/" -o "$shell"; then rm -f "$cookie" "$shell" "$api_json"; return 1; fi
   if ! grep -qi '<!doctype html' "$shell" || ! grep -q 'ITP-Migrator' "$shell"; then rm -f "$cookie" "$shell" "$api_json"; return 1; fi
-  cookie_token="$(awk '$6=="pgp_bridge_session" {print $7}' "$cookie" | tail -1)"
+  cookie_token="$(awk '$6=="itp_migrator_session" {print $7}' "$cookie" | tail -1)"
   if [[ "$cookie_token" != "$token" ]]; then warn "Secret path and session cookie token do not match."; rm -f "$cookie" "$shell" "$api_json"; return 1; fi
   for asset in /static/js/app.js /static/js/wizard-flow.js /static/css/style.css; do
     if ! curl -fsS --max-time 8 -b "$cookie" "$base$asset" -o /dev/null; then rm -f "$cookie" "$shell" "$api_json"; return 1; fi
@@ -165,8 +164,42 @@ PYJSON
   rm -f "$cookie" "$shell" "$api_json"
   return 0
 }
+migrate_legacy_layout(){
+  # One-time, data-preserving move from retired legacy paths to the
+  # ITP-Migrator product paths. Refuse ambiguous dual installations.
+  local legacy_install="/opt/pgp-bridge" legacy_state="/var/lib/pgp-bridge"
+  local legacy_backup="/var/backups/pgp-bridge" legacy_unit="${SYSTEMD_DIR}/pgp-bridge.service"
+  if [[ "$INSTALL_DIR" == "/opt/itp-migrator" && -d "$legacy_install" ]]; then
+    if [[ -e "$INSTALL_DIR" ]]; then
+      fail "Both legacy and ITP-Migrator application directories exist. Nothing was moved; reconcile them manually first."; return 1
+    fi
+    systemctl stop pgp-bridge.service 2>/dev/null || true
+    mv "$legacy_install" "$INSTALL_DIR" || { fail "Could not move the legacy application directory."; return 1; }
+    log "Moved the previous application tree to $INSTALL_DIR (no app data removed)."
+  fi
+  if [[ "$STATE_DIR" == "/var/lib/itp-migrator" && -d "$legacy_state" ]]; then
+    if [[ -e "$STATE_DIR" ]]; then
+      fail "Both legacy and ITP-Migrator state directories exist. Nothing was merged or deleted."; return 1
+    fi
+    mv "$legacy_state" "$STATE_DIR" || { fail "Could not move the legacy persistent state."; return 1; }
+    log "Moved the previous persistent state to $STATE_DIR (uploads, token and backups preserved)."
+  fi
+  if [[ "$BACKUP_ROOT" == "/var/backups/itp-migrator" && -d "$legacy_backup" ]]; then
+    if [[ -e "$BACKUP_ROOT" ]]; then
+      log "Legacy safety archives remain untouched at $legacy_backup; new archives use $BACKUP_ROOT."
+    else
+      mv "$legacy_backup" "$BACKUP_ROOT" || { fail "Could not move legacy safety archives."; return 1; }
+      log "Moved legacy safety archives to $BACKUP_ROOT."
+    fi
+  fi
+  if [[ -f "$legacy_unit" ]]; then
+    systemctl disable --now pgp-bridge.service >/dev/null 2>&1 || true
+  fi
+}
+
 install_app(){
   need_root || return 1
+  migrate_legacy_layout || return 1
   local source stage old
   source="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   if [[ -n "$PORT_OVERRIDE" ]]; then
@@ -222,16 +255,13 @@ Type=simple
 User=root
 WorkingDirectory=${INSTALL_DIR}
 Environment=PYTHONUNBUFFERED=1
-Environment=PG_MIGRATOR_HOME=${STATE_DIR}
-Environment=PG_MIGRATOR_PORT=${WEB_PORT}
-Environment=PGP_BRIDGE_PORT=${WEB_PORT}
+Environment=ITP_MIGRATOR_HOME=${STATE_DIR}
 Environment=ITP_MIGRATOR_PORT=${WEB_PORT}
-Environment=PG_MIGRATOR_SOURCE_PASARGUARD_DIR=${SOURCE_DIR}
-Environment=PG_MIGRATOR_SOURCE_PASARGUARD_DATA=/var/lib/pasarguard
-Environment=PG_MIGRATOR_IDONT_PANEL_DIR=${TARGET_DIR}
-Environment=PG_MIGRATOR_IDONT_PANEL_DATA=${TARGET_DATA}
-Environment=PG_MIGRATOR_PASARGUARD_DIR=${TARGET_DIR}
-Environment=PG_MIGRATOR_PASARGUARD_DATA=${TARGET_DATA}
+Environment=ITP_MIGRATOR_PORT=${WEB_PORT}
+Environment=ITP_MIGRATOR_SOURCE_PASARGUARD_DIR=${SOURCE_DIR}
+Environment=ITP_MIGRATOR_SOURCE_PASARGUARD_DATA=/var/lib/pasarguard
+Environment=ITP_MIGRATOR_IDONT_PANEL_DIR=${TARGET_DIR}
+Environment=ITP_MIGRATOR_IDONT_PANEL_DATA=${TARGET_DATA}
 Environment=PG_REQUIRE_PRE_RESTORE_BACKUP=1
 ExecStart=${INSTALL_DIR}/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port ${WEB_PORT} --workers 1
 Restart=on-failure
@@ -277,6 +307,8 @@ EOF
     fail "ITP-Migrator HTTP/UI self-test failed (port, secret path, exact cookie, assets or API). Previous token restored."; return 1
   fi
   ok "Web UI self-test passed: secret path, session cookie, JS, CSS and /api/info."
+  rm -f "$SYSTEMD_DIR/pgp-bridge.service"
+  systemctl daemon-reload || true
   rm -f "$token_backup"
   rm -rf "$old"; open_firewall
   ok "${APP_NAME} is installed, enabled and running on 0.0.0.0:${PORT} (HTTP)."
@@ -313,6 +345,7 @@ printf 'Local health: http://127.0.0.1:%s/healthz\n' "$WEB_PORT"
 }
 clean_install(){
   need_root || return 1
+  migrate_legacy_layout || return 1
   local source_dir stamp archive old_install old_state typed
   source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   [[ -f "$source_dir/app/main.py" ]] || { fail "Run Clean Install from the extracted ITP-Migrator release directory."; return 1; }
@@ -330,7 +363,7 @@ clean_install(){
     read -r -p "Type CLEAN INSTALL to continue: " typed || true
     [[ "$typed" == "CLEAN INSTALL" ]] || { log "Clean Install cancelled."; return 0; }
   else
-    [[ "${ITP_MIGRATOR_CLEAN_CONFIRM:-${PGP_BRIDGE_CLEAN_CONFIRM:-}}" == "YES" ]] || { fail "Non-interactive Clean Install requires PGP_BRIDGE_CLEAN_CONFIRM=YES."; return 1; }
+    [[ "${ITP_MIGRATOR_CLEAN_CONFIRM:-}" == "YES" ]] || { fail "Non-interactive Clean Install requires ITP_MIGRATOR_CLEAN_CONFIRM=YES."; return 1; }
   fi
   mkdir -p "$BACKUP_ROOT"
   if [[ -d "$STATE_DIR" ]]; then
@@ -358,10 +391,11 @@ clean_install(){
 }
 uninstall(){
   need_root || return 1
+  migrate_legacy_layout || return 1
   echo "This removes only ${SERVICE}, its unit and ${INSTALL_DIR}."
   echo "It preserves ${STATE_DIR}, IDONT-PANEL, original PasarGuard, databases, Nodes and Faza services."
   confirm "Continue?" || { log "Cancelled."; return 0; }
-  systemctl disable --now "$SERVICE" 2>/dev/null || true; rm -f "$UNIT"; systemctl daemon-reload; rm -rf "$INSTALL_DIR"
+  systemctl disable --now "$SERVICE" 2>/dev/null || true; rm -f "$UNIT" "$SYSTEMD_DIR/pgp-bridge.service"; systemctl daemon-reload; rm -rf "$INSTALL_DIR"
   ok "ITP-Migrator application removed. Persistent state retained at ${STATE_DIR}."
 }
 status(){ systemctl status "$SERVICE" --no-pager -l || true; }
@@ -413,7 +447,7 @@ bootstrap_release_if_needed(){
     rm -rf "$tmp"; fail "The ITP-Migrator GitHub source archive could not be extracted."; exit 1
   fi
   # Do not depend on the archive's top-level directory name: GitHub uses the
-  # current repository slug, which may differ from the legacy PGP-Bridge name.
+  # current repository slug, which may differ from an older archive folder name.
   main_file="$(find "$tmp" -mindepth 2 -maxdepth 6 -type f -path '*/app/main.py' -print -quit)"
   if [[ -n "$main_file" ]]; then release_dir="$(dirname "$(dirname "$main_file")")"; else release_dir=""; fi
   if [[ -z "$release_dir" || ! -f "$release_dir/requirements.txt" || ! -f "$release_dir/install.sh" ]]; then

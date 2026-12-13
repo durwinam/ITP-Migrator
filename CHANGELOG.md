@@ -1,4 +1,56 @@
+## 1.5.19 — Destination credentials and data safety
+
+- Fix "SASL authentication failed": same-engine PostgreSQL/TimescaleDB restores keep the installed DB_USER, DB_PASSWORD and DB_NAME.
+- Load source dumps into the destination database, including multi-database backups.
+- Source encryption key now follows the migrated data.
+- Keep destination-only .env settings and intentional loopback binds.
+- Never delete a database directory that is unknown, shared with the original panel, or not snapshotted.
+- Keep the recovery marker unless the panel is in a known state; skip rollback when nothing changed; restore docker-compose.yml on rollback.
+
+## 1.5.17 — IDONT-PANEL destination credential and path-aware auth recovery
+
+- Root-cause fix: when a PasarGuard source backup contributes legacy `POSTGRES_USER`, `POSTGRES_PASSWORD`, or `POSTGRES_DB` values to the destination `.env`, IDONT-PANEL's installer-owned `DB_USER`, `DB_PASSWORD`, and `DB_NAME` remain authoritative.
+- Fix direct-admin connection construction: IDONT-PANEL no longer falls back to a guessed `postgres` role when its configured application role is `idontpanel`.
+- Discover common IDONT-PANEL host install/data path variants when explicit path overrides are not configured; preserve the canonical defaults when no existing layout is found.
+- Fix target connection construction and final panel boot verification to use the destination role/password/database consistently.
+- Remove the unverified `postgres` fallback from the final password-recovery call; only the configured destination role is attempted.
+- Keep legacy PasarGuard behavior for non-IDONT installations and retain password candidates as diagnostic fallbacks, without letting stale source values outrank the destination install secret.
+- Preserve the existing 1.5.16 `app.models` package-layout fix.
+- Add regression tests for mixed source/destination `.env` files where stale PostgreSQL keys coexist with valid IDONT-PANEL settings.
+
+## 1.5.15 — IDONT-PANEL TimescaleDB migration authentication and role safety
+
+- Use IDONT-PANEL's installer-managed `DB_PASSWORD` as the canonical PostgreSQL/TimescaleDB target credential; do not let a stale source-backup `POSTGRES_PASSWORD` override it.
+- Prefer the verified live database connection password when synchronizing roles and finalizing the panel environment.
+- Remove implicit `postgres` role assumptions from role mutation and recovery paths; do not treat database names as login roles.
+- Discover `pg_roles` before password changes and skip roles that do not exist. If discovery is unavailable, only the already-verified login role may be considered.
+- Preserve the configured PgBouncer authentication mode (including SCRAM-SHA-256); migration no longer rewrites it to MD5. Recreate PgBouncer with finalized credentials and run an authentication probe.
+- Keep the existing Alembic encryption-key env-file handoff and backup/data-copy validation behavior.
+- Add regression tests for stale source credentials, absent `postgres` role, role discovery, and non-mutating PgBouncer SCRAM handling.
+- Complete the active ITP-Migrator service/path namespace (`itp-migrator`, `/opt/itp-migrator`, `/var/lib/itp-migrator`); safely migrate old legacy directories and unit only when the new paths do not already exist.
+
+## 1.5.14 — IDONT-PANEL PgBouncer SCRAM/SASL compatibility fix
+
+- Align the IDONT-PANEL PgBouncer client authentication mode with the edoburu image's generated userlist format (`md5`).
+- Keep PostgreSQL backend authentication/passwords unchanged; PgBouncer continues to use the configured DB credentials for PostgreSQL SCRAM connections.
+- During restore credential healing, safely update only the `pgbouncer` service `AUTH_TYPE` in the installed compose file before recreating and probing PgBouncer.
+- Fail closed if the expected PgBouncer compose service/config cannot be identified; never log database passwords or userlist contents.
+- Add regression tests for scoped compose editing and idempotence.
+
+## 1.5.13 — IDONT-PANEL Alembic encryption environment fix
+
+- Pass the persistent destination `PASARGUARD_ENCRYPTION_KEY` into every one-shot Alembic container using a permission-restricted, key-only temporary env file.
+- Validate the key against the Fernet URL-safe base64 format before starting Docker; never generate or rotate it in the Alembic runner.
+- Remove the temporary secret file after every success or failure path.
+- Keep the Alembic container environment aligned with IDONT-PANEL `config.py` / `secure_types.py`.
+
 # Changelog
+
+## 1.5.11
+- Fix original PasarGuard Migration Center uploads: resolve and validate the uploaded `bundle_zip` archive from `upload_bundle_id` instead of requiring a standalone `upload_id`.
+- Pass the original uploaded ZIP to the hardened PasarGuard analyzer and restore pipeline; never mistake the extracted bundle workspace for a ZIP archive.
+- Allow the shared restore pipeline to run from a validated migration bundle without indexing a missing standalone upload ID.
+- Preserve the existing standalone `upload_id` flow for legacy and direct uploads.
 
 ## 1.5.10
 - Enable every supported IDONT-PANEL source-to-target database pairing, including MySQL/MariaDB/PostgreSQL/TimescaleDB → SQLite.
@@ -47,3 +99,10 @@
 - Updated diagnostics to use the exact token path and configured systemd port instead of assuming port 6000.
 - Fresh installs choose an available random HTTP port instead of defaulting to 6000; existing installs retain their configured port during updates.
 - Hardened port bind retry and secret-path self-tests.
+
+## 1.5.12 — PasarGuard login and encryption-key migration hardening
+
+- Generate a Fernet-compatible destination encryption key before writing the merged environment when neither the installed environment nor source backup provides one; preserve valid existing keys and reject malformed keys without rotating them.
+- Ensure admin roles are copied before admins and are included in strict completeness and post-copy verification.
+- Add regression coverage for bcrypt `$2b$12$` admin hashes used by the supplied original PasarGuard backup and IDONT-PANEL authentication.
+- Original PasarGuard backups without WARP/proxy-profile tables remain supported; no synthetic WARP/proxy profile records are created. Imported Node API credentials are still encrypted by the target panel migration.
