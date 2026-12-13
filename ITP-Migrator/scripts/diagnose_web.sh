@@ -6,11 +6,11 @@ UNIT="${PGP_BRIDGE_SYSTEMD_DIR:-/etc/systemd/system}/${SERVICE}.service"
 PORT="${ITP_MIGRATOR_PORT:-${PGP_BRIDGE_PORT:-}}"
 if [[ -z "$PORT" && -f "$UNIT" ]]; then PORT="$(grep -oE -- '--port[ =]+[0-9]+' "$UNIT" | tail -1 | grep -oE '[0-9]+' || true)"; fi
 if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( 10#$PORT < 1 || 10#$PORT > 65535 )); then
-  echo "ERROR: Cannot determine the configured Bridge port from $UNIT; refusing to guess 6000." >&2
+  echo "ERROR: Cannot determine the configured ITP-Migrator port from $UNIT; refusing to guess 6000." >&2
   exit 2
 fi
 BASE="http://127.0.0.1:${PORT}"
-echo "== Bridge service =="
+echo "== ITP-Migrator service =="
 systemctl --no-pager --full status "$SERVICE" || true
 echo "== Configured vs listening port =="
 printf 'systemd ExecStart port: %s\n' "$PORT"
@@ -40,4 +40,4 @@ if command -v ufw >/dev/null 2>&1; then ufw status verbose || true; else echo "u
 if command -v nft >/dev/null 2>&1; then nft list ruleset 2>/dev/null | head -80 || true; fi
 echo "== External firewall reminder =="
 echo "Local success does not prove public reachability. Allow inbound TCP/${PORT} in the VPS provider firewall/security group."
-echo "If local routes succeed but the public URL times out/refuses, the block is outside the Bridge application."
+echo "If local routes succeed but the public URL times out/refuses, the block is outside the ITP-Migrator application."

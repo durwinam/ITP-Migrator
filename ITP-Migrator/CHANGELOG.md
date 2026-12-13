@@ -1,13 +1,26 @@
 # Changelog
 
-## 1.5.7
-- Release version promoted from development builds to stable version `v1.5.7`.
+## 1.5.9
+- Align default destination paths and installer service environment with IDONT-PANEL 0.6.1 (`/opt/idontpanel`, `/var/lib/idontpanel`), while preserving legacy PasarGuardPro overrides.
+- Recognize IDONT-PANEL backup bundles as PasarGuardPro-compatible restore archives.
+- Preserve IDONT-specific environment settings and the installed encryption key when restoring older source backups.
+- Overlay backup certificates/templates without deleting destination-only files.
+- Include IDONT-specific admin host preferences, node inbound policies, WARP profiles, and node usage detail tables in compatible database transfers/restores.
+- Keep existing Node record migration behavior and leave upstream source-panel adapters unchanged.
+
+
+## 1.5.8
+- Fixed quick-install bootstrap to download the complete source archive from `durwinam/ITP-Migrator` using the canonical codeload URL with GitHub archive fallback.
+- Removed the dependency on a legacy `PGP-Bridge-*` archive directory name; bootstrap now locates and validates the actual `app/main.py`, `requirements.txt`, and `install.sh` tree.
+- Updated product version, installer output, frontend version/cache-busting markers, and all three README languages.
+- Preserved legacy service, state, install, and backup paths plus `PGP_BRIDGE_` environment fallbacks for in-place upgrades.
+
+## 1.5.8
+- Release version promoted from development builds to stable version `v1.5.8`.
 - Reworked Persian, English and Russian README files with project overview, installation menu, migration scope, security notes and quick-install command.
 - Added ITP-Migrator repository and Telegram links to project documentation.
 - Updated in-panel repository links and set the in-panel footer copyright to `Durwinam` only.
-- Updated application version and frontend cache-busting markers to `1.5.7`.
-
-# Changelog
+- Updated application version and frontend cache-busting markers to `1.5.8`.
 
 ## 1.5.6-dev
 - Fix panel access URLs: use the detected public IPv4 and HTTP when SSL is not configured; never direct remote browsers to 127.0.0.1.

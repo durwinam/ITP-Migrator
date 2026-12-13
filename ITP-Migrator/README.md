@@ -1,6 +1,6 @@
 <div dir="rtl" align="right">
 
-> 🛡️ **`v1.5.7`** — نسخهٔ پایدار Bridge با نصب سریع از GitHub، لینک دسترسی عمومی و برندینگ ITP-Migrator
+> 🛡️ **`v1.5.9`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی
 > ⚠️ پیش از هر مهاجرت یا Restore، از مقصد بکاپ کامل بگیرید. عملیات تغییردهنده تا زمان ساخت و تأیید بکاپ ایمنی مسدود می‌ماند.
 
 <p align="center">
@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/durwinam/ITP-Migrator"><img src="https://img.shields.io/badge/GitHub-ITP--Migrator-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
   <a href="https://t.me/idontproject"><img src="https://img.shields.io/badge/Telegram-idontproject-26A5E4?style=for-the-badge&logo=telegram" alt="Telegram"></a>
-  <img src="https://img.shields.io/badge/Version-v1.5.7-16a34a?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.5.9-16a34a?style=for-the-badge" alt="Version">
 </p>
 
 <div dir="rtl" align="center">
@@ -35,7 +35,7 @@
 
 ## 📥 نصب سریع
 
-برای نصب مستقیم روی سرور Ubuntu/Debian، دستور زیر را با دسترسی root اجرا کنید:
+برای نصب مستقیم روی سرور Ubuntu/Debian، دستور زیر را اجرا کنید. نصب‌کننده ابتدا از مخزن `durwinam/ITP-Migrator` فایل خود را می‌گیرد و سپس آرشیو کامل شاخهٔ `main` را با تشخیص خودکار نام پوشه استخراج می‌کند:
 
 ```bash
 sudo bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/durwinam/ITP-Migrator/main/install.sh?v='$(date +%s))"
@@ -61,7 +61,7 @@ sudo bash install.sh update
 sudo ITP_MIGRATOR_PORT=7010 bash install.sh update
 ```
 
-### حذف فقط Bridge
+### حذف فقط ITP-Migrator
 
 ```bash
 sudo bash install.sh uninstall
@@ -73,12 +73,12 @@ sudo bash install.sh uninstall
 
 | گزینه | عملکرد |
 |---|---|
-| ۱ · Install / Update Bridge | نصب یا به‌روزرسانی Bridge |
-| ۲ · Clean Install Bridge | نصب تمیز Bridge پس از آرشیو و تأیید داده‌های خودش |
+| ۱ · Install / Update ITP-Migrator | نصب یا به‌روزرسانی ITP-Migrator |
+| ۲ · Clean Install ITP-Migrator | نصب تمیز ITP-Migrator پس از آرشیو و تأیید داده‌های خودش |
 | ۳ · Change web port | انتخاب پورت و راه‌اندازی مجدد |
 | ۴ · Service status | مشاهده وضعیت سرویس |
 | ۵ · View live logs | مشاهده زنده گزارش‌ها |
-| ۶ · Uninstall Bridge | حذف برنامه Bridge با حفظ داده‌های پایدار |
+| ۶ · Uninstall ITP-Migrator | حذف برنامه ITP-Migrator با حفظ داده‌های پایدار |
 | ۰ · Exit | خروج |
 
 ---
@@ -142,7 +142,7 @@ sudo ITP_MIGRATOR_PUBLIC_HOST=YOUR_PUBLIC_IP bash install.sh update
 
 ## 🛡️ ایمنی و محدودیت‌ها
 
-- PasarGuard اصلی به‌عنوان منبع، توسط نصب‌کنندهٔ Bridge حذف نمی‌شود.
+- PasarGuard اصلی به‌عنوان منبع، توسط نصب‌کنندهٔ ITP-Migrator حذف نمی‌شود.
 - مقصد مهاجرت PasarGuardPro است.
 - بکاپ PasarGuard اصلی برای Restore مستقیم پذیرفته نمی‌شود و باید از Migration Center استفاده شود.
 - تا زمانی که بکاپ ایمنی مقصد با موفقیت ساخته و تأیید نشود، عملیات تغییردهنده فعال نخواهد شد.
@@ -174,7 +174,7 @@ sudo bash install.sh update
 
 ## 📄 اعتبار و مجوز
 
-ITP-Migrator برگرفته از PGClockMG اثر Mrclocks است. حقوق و انتساب کد اصلی متعلق به صاحب اثر باقی می‌ماند. تغییرات و یکپارچه‌سازی اختصاصی Bridge با نام **Durwinam** مشخص شده‌اند. شرایط مجوز اصلی و هرگونه اجازهٔ لازم برای انتشار مشتقات در فایل `LICENSE` درج شده است.
+ITP-Migrator برگرفته از PGClockMG اثر Mrclocks است. حقوق و انتساب کد اصلی متعلق به صاحب اثر باقی می‌ماند. تغییرات و یکپارچه‌سازی اختصاصی ITP-Migrator با نام **Durwinam** مشخص شده‌اند. شرایط مجوز اصلی و هرگونه اجازهٔ لازم برای انتشار مشتقات در فایل `LICENSE` درج شده است.
 
 **Copyright (c) 2026 Mrclocks — Original PGClockMG components**  
 **Copyright (c) 2026 Durwinam — ITP-Migrator-specific modifications**

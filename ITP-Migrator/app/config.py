@@ -21,9 +21,18 @@ BACKUP_JOBS_DIR = BACKUP_PANEL_DIR / "jobs"
 SOURCE_PASARGUARD_DIR = Path(os.environ.get("PG_MIGRATOR_SOURCE_PASARGUARD_DIR", "/opt/pasarguard"))
 SOURCE_PASARGUARD_ENV = SOURCE_PASARGUARD_DIR / ".env"
 SOURCE_PASARGUARD_DATA = Path(os.environ.get("PG_MIGRATOR_SOURCE_PASARGUARD_DATA", "/var/lib/pasarguard"))
-PASARGUARD_DIR = Path(os.environ.get("PG_MIGRATOR_PASARGUARD_DIR", "/opt/pasarguardpro"))
+# IDONT-PANEL keeps the upstream container-internal /var/lib/pasarguard
+# layout, but its host-side install/data directories are independently branded.
+# Explicit legacy overrides remain supported for existing PasarGuardPro installs.
+PASARGUARD_DIR = Path(os.environ.get(
+    "PG_MIGRATOR_IDONT_PANEL_DIR",
+    os.environ.get("PG_MIGRATOR_PASARGUARD_DIR", "/opt/idontpanel"),
+))
 PASARGUARD_ENV = PASARGUARD_DIR / ".env"
-PASARGUARD_DATA = Path(os.environ.get("PG_MIGRATOR_PASARGUARD_DATA", "/var/lib/pasarguardpro"))
+PASARGUARD_DATA = Path(os.environ.get(
+    "PG_MIGRATOR_IDONT_PANEL_DATA",
+    os.environ.get("PG_MIGRATOR_PASARGUARD_DATA", "/var/lib/idontpanel"),
+))
 
 MARZBAN_DIR = Path("/opt/marzban")
 MARZBAN_DATA = Path("/var/lib/marzban")

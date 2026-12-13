@@ -24,10 +24,13 @@ TABLE_ORDER = [
     "admin_passkeys",  # FK admins; binary credential columns
     "core_configs",
     "nodes",
+    "node_inbound_policies",  # IDONT-PANEL: per-node inbound policy
+    "node_warp_profiles",  # IDONT-PANEL: encrypted WARP profile data
     "inbounds",
     "groups",
     "inbounds_groups_association",
     "hosts",
+    "admin_host_preferences",  # IDONT-PANEL: per-admin host visibility/preferences
     "client_templates",
     "user_templates",
     "template_group_association",
@@ -41,6 +44,9 @@ TABLE_ORDER = [
     "node_user_usages",
     "node_usages",
     "node_outbound_usages",  # FK nodes
+    "node_inbound_usages",  # IDONT-PANEL inbound traffic history
+    "node_inbound_counter_snapshots",  # IDONT-PANEL counter snapshots
+    "node_user_usage_fractions",  # IDONT-PANEL persistent fractional usage
     "wireguard_subnets",
     "user_hwids",
     "api_keys",
@@ -111,6 +117,12 @@ VERIFY_TABLES = (
     "users_groups_association",
     "inbounds_groups_association",
     "core_configs",
+    "admin_host_preferences",
+    "node_inbound_policies",
+    "node_warp_profiles",
+    "node_inbound_usages",
+    "node_inbound_counter_snapshots",
+    "node_user_usage_fractions",
 )
 
 # When skip_bad_user_rows is enabled, partial copies of these tables are reported

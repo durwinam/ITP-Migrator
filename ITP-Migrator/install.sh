@@ -2,7 +2,7 @@
 # ITP-Migrator installer — isolated from Panel, Node, DB and Faza services.
 set -Eeuo pipefail
 APP_NAME="ITP-Migrator"
-APP_VERSION="1.5.7"
+APP_VERSION="1.5.9"
 SERVICE="pgp-bridge"
 INSTALL_DIR="${ITP_MIGRATOR_INSTALL_DIR:-${PGP_BRIDGE_INSTALL_DIR:-/opt/pgp-bridge}}"
 STATE_DIR="${ITP_MIGRATOR_STATE_DIR:-${PGP_BRIDGE_STATE_DIR:-/var/lib/pgp-bridge}}"
@@ -13,8 +13,8 @@ PORT_OVERRIDE="${ITP_MIGRATOR_PORT:-${PGP_BRIDGE_PORT:-${PG_MIGRATOR_PORT:-}}}"
 PORT="${PORT_OVERRIDE:-}"
 WEB_PORT="$PORT"
 SOURCE_DIR="${PG_MIGRATOR_SOURCE_PASARGUARD_DIR:-/opt/pasarguard}"
-TARGET_DIR="${PG_MIGRATOR_PASARGUARD_DIR:-/opt/pasarguardpro}"
-TARGET_DATA="${PG_MIGRATOR_PASARGUARD_DATA:-/var/lib/pasarguardpro}"
+TARGET_DIR="${PG_MIGRATOR_IDONT_PANEL_DIR:-${PG_MIGRATOR_PASARGUARD_DIR:-/opt/idontpanel}}"
+TARGET_DATA="${PG_MIGRATOR_IDONT_PANEL_DATA:-${PG_MIGRATOR_PASARGUARD_DATA:-/var/lib/idontpanel}}"
 C_RESET='\033[0m'; C_BOLD='\033[1m'; C_CYAN='\033[36m'; C_GREEN='\033[32m'; C_YELLOW='\033[33m'; C_RED='\033[31m'; C_DIM='\033[2m'
 log(){ printf '%b\n' "${C_CYAN}[ITP-Migrator]${C_RESET} $*"; }
 ok(){ printf '%b\n' "${C_GREEN}[OK]${C_RESET} $*"; }
@@ -96,7 +96,7 @@ choose_port(){
     PORT="$(random_free_port)" || { fail "Could not allocate a random HTTP port."; return 1; }
   fi
   if [[ -t 0 ]]; then
-    read -r -p "Bridge HTTP port [random ${PORT}]: " input || true
+    read -r -p "ITP-Migrator HTTP port [random ${PORT}]: " input || true
     PORT="${input:-$PORT}"
   fi
   valid_port "$PORT" || { fail "Invalid TCP port: $PORT"; return 1; }
@@ -178,7 +178,7 @@ install_app(){
   fi
   WEB_PORT="$PORT"
   command -v apt-get >/dev/null 2>&1 || { fail "Ubuntu/Debian is required by this installer."; return 1; }
-  log "Installing prerequisites for Bridge only..."
+  log "Installing prerequisites for ITP-Migrator only..."
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -y || return 1
   apt-get install -y python3 python3-venv python3-pip rsync ca-certificates curl openssl tar || return 1
@@ -194,7 +194,7 @@ install_app(){
   done
   if [[ -d "$INSTALL_DIR/.venv" ]]; then cp -a "$INSTALL_DIR/.venv" "$stage/.venv"; else python3 -m venv "$stage/.venv" || { rm -rf "$stage"; return 1; }; fi
   if ! "$stage/.venv/bin/python" -m pip install --upgrade pip wheel || ! "$stage/.venv/bin/python" -m pip install -r "$stage/requirements.txt"; then
-    rm -rf "$stage"; fail "Dependency installation failed; active Bridge release was not replaced."; return 1
+    rm -rf "$stage"; fail "Dependency installation failed; active ITP-Migrator release was not replaced."; return 1
   fi
   # Every successful install/update gets a fresh bootstrap token. Keep the
   # previous token only for rollback if service activation fails.
@@ -228,6 +228,8 @@ Environment=PGP_BRIDGE_PORT=${WEB_PORT}
 Environment=ITP_MIGRATOR_PORT=${WEB_PORT}
 Environment=PG_MIGRATOR_SOURCE_PASARGUARD_DIR=${SOURCE_DIR}
 Environment=PG_MIGRATOR_SOURCE_PASARGUARD_DATA=/var/lib/pasarguard
+Environment=PG_MIGRATOR_IDONT_PANEL_DIR=${TARGET_DIR}
+Environment=PG_MIGRATOR_IDONT_PANEL_DATA=${TARGET_DATA}
 Environment=PG_MIGRATOR_PASARGUARD_DIR=${TARGET_DIR}
 Environment=PG_MIGRATOR_PASARGUARD_DATA=${TARGET_DATA}
 Environment=PG_REQUIRE_PRE_RESTORE_BACKUP=1
@@ -253,7 +255,7 @@ EOF
     systemctl restart "$SERVICE" || true
     if wait_ready; then break; fi
     if port_bind_conflict_since "$restart_since" && (( attempt < 5 )); then
-      warn "TCP/${WEB_PORT} was claimed before Bridge bound it; allocating another random port (attempt $((attempt+1))/5)."
+      warn "TCP/${WEB_PORT} was claimed before ITP-Migrator bound it; allocating another random port (attempt $((attempt+1))/5)."
       PORT="$(random_free_port)" || { fail "Could not allocate another random HTTP port."; return 1; }
       WEB_PORT="$PORT"
       set_unit_port "$WEB_PORT" || { fail "Could not update systemd to the replacement port."; return 1; }
@@ -272,7 +274,7 @@ EOF
       # runtime token and on-disk token would diverge until the next reboot.
       systemctl restart "$SERVICE" 2>/dev/null || true
     fi
-    fail "Bridge HTTP/UI self-test failed (port, secret path, exact cookie, assets or API). Previous token restored."; return 1
+    fail "ITP-Migrator HTTP/UI self-test failed (port, secret path, exact cookie, assets or API). Previous token restored."; return 1
   fi
   ok "Web UI self-test passed: secret path, session cookie, JS, CSS and /api/info."
   rm -f "$token_backup"
@@ -283,7 +285,7 @@ EOF
   access_token="$(tr -d '[:space:]' < "$STATE_DIR/.access_token")"
   [[ "$access_token" =~ ^[a-fA-F0-9]{48,128}$ ]] || { fail "Refusing to print an invalid access token."; return 1; }
   printf '\n============================================================\n'
-  printf '  MIGRATION WEB PANEL (HTTP) — %s\n' "$APP_VERSION"
+  printf '  ITP-MIGRATOR WEB PANEL (HTTP) — %s\n' "$APP_VERSION"
   if [[ -n "$public_ip" ]]; then
     url_ip="$(url_host "$public_ip")"
     printf '  EXACT URL: http://%s:%s/%s/\n' "$url_ip" "$WEB_PORT" "$access_token"
@@ -296,7 +298,7 @@ EOF
 printf 'Local health: http://127.0.0.1:%s/healthz\n' "$WEB_PORT"
   printf 'Secret path: /%s/\n' "$access_token"
   printf 'Logs: journalctl -u %s -f\n' "$SERVICE"
-  printf 'Source PasarGuard: %s\nTarget PasarGuardPro: %s\n' "$SOURCE_DIR" "$TARGET_DIR"
+  printf 'Source PasarGuard: %s\nTarget IDONT-PANEL: %s\n' "$SOURCE_DIR" "$TARGET_DIR"
   warn "Migration safety gate: migration actions stay disabled until a verified Pro safety backup succeeds. This warning does NOT prevent the web page from opening."
   if command -v ufw >/dev/null 2>&1; then
     if ufw status 2>/dev/null | grep -qi 'Status: active'; then
@@ -313,7 +315,7 @@ clean_install(){
   need_root || return 1
   local source_dir stamp archive old_install old_state typed
   source_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  [[ -f "$source_dir/app/main.py" ]] || { fail "Run Clean Install from the extracted Bridge release directory."; return 1; }
+  [[ -f "$source_dir/app/main.py" ]] || { fail "Run Clean Install from the extracted ITP-Migrator release directory."; return 1; }
   PORT="${PORT_OVERRIDE:-}"
   WEB_PORT="$PORT"
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -323,7 +325,7 @@ clean_install(){
   echo
   warn "CLEAN INSTALL affects ITP-Migrator ONLY."
   echo "It does NOT modify /opt/pasarguardpro, /opt/pasarguard, databases, Docker volumes, Nodes or Faza services."
-  echo "Bridge uploads, settings, token, logs and local safety backups will be archived to: ${archive}"
+  echo "ITP-Migrator uploads, settings, token, logs and local safety backups will be archived to: ${archive}"
   if [[ -t 0 ]]; then
     read -r -p "Type CLEAN INSTALL to continue: " typed || true
     [[ "$typed" == "CLEAN INSTALL" ]] || { log "Clean Install cancelled."; return 0; }
@@ -332,8 +334,8 @@ clean_install(){
   fi
   mkdir -p "$BACKUP_ROOT"
   if [[ -d "$STATE_DIR" ]]; then
-    tar -czf "$archive" -C "$(dirname "$STATE_DIR")" "$(basename "$STATE_DIR")" || { fail "Could not archive Bridge state; nothing was removed."; return 1; }
-    tar -tzf "$archive" >/dev/null || { rm -f "$archive"; fail "Bridge state archive verification failed; nothing was removed."; return 1; }
+    tar -czf "$archive" -C "$(dirname "$STATE_DIR")" "$(basename "$STATE_DIR")" || { fail "Could not archive ITP-Migrator state; nothing was removed."; return 1; }
+    tar -tzf "$archive" >/dev/null || { rm -f "$archive"; fail "ITP-Migrator state archive verification failed; nothing was removed."; return 1; }
     sha256sum "$archive" > "${archive}.sha256"
   fi
   systemctl stop "$SERVICE" 2>/dev/null || true
@@ -341,17 +343,17 @@ clean_install(){
   [[ ! -d "$STATE_DIR" ]] || mv "$STATE_DIR" "$old_state"
   if ( install_app ); then
     rm -rf "$old_install" "$old_state"
-    ok "Clean Install completed. Previous Bridge state is retained in the verified archive: ${archive}"
+    ok "Clean Install completed. Previous ITP-Migrator state is retained in the verified archive: ${archive}"
     return 0
   fi
-  warn "Clean Install failed; restoring the previous Bridge application and state."
+  warn "Clean Install failed; restoring the previous ITP-Migrator application and state."
   systemctl stop "$SERVICE" 2>/dev/null || true
   rm -rf "$INSTALL_DIR" "$STATE_DIR"
   [[ ! -d "$old_install" ]] || mv "$old_install" "$INSTALL_DIR"
   [[ ! -d "$old_state" ]] || mv "$old_state" "$STATE_DIR"
   systemctl daemon-reload 2>/dev/null || true
   systemctl restart "$SERVICE" 2>/dev/null || true
-  fail "Clean Install failed; previous Bridge state was restored. See the verified archive: ${archive}"
+  fail "Clean Install failed; previous ITP-Migrator state was restored. See the verified archive: ${archive}"
   return 1
 }
 uninstall(){
@@ -360,7 +362,7 @@ uninstall(){
   echo "It preserves ${STATE_DIR}, PasarGuardPro, original PasarGuard, databases, Nodes and Faza services."
   confirm "Continue?" || { log "Cancelled."; return 0; }
   systemctl disable --now "$SERVICE" 2>/dev/null || true; rm -f "$UNIT"; systemctl daemon-reload; rm -rf "$INSTALL_DIR"
-  ok "Bridge application removed. Persistent state retained at ${STATE_DIR}."
+  ok "ITP-Migrator application removed. Persistent state retained at ${STATE_DIR}."
 }
 status(){ systemctl status "$SERVICE" --no-pager -l || true; }
 logs(){ journalctl -u "$SERVICE" -f; }
@@ -368,7 +370,7 @@ menu(){
   while true; do
     clear 2>/dev/null || true
     printf '%b\n' "${C_CYAN}${C_BOLD}╔══════════════════════════════════════════════╗${C_RESET}" "${C_CYAN}${C_BOLD}║          ITP-MIGRATOR                ║${C_RESET}" "${C_CYAN}${C_BOLD}╚══════════════════════════════════════════════╝${C_RESET}"
-    printf '\n  1) Install / Update Bridge\n  2) Clean Install Bridge (verified state backup)\n  3) Change web port and restart\n  4) Service status\n  5) View live logs\n  6) Uninstall Bridge (keep data)\n  0) Exit\n\n'
+    printf '\n  1) Install / Update ITP-Migrator\n  2) Clean Install ITP-Migrator (verified state backup)\n  3) Change web port and restart\n  4) Service status\n  5) View live logs\n  6) Uninstall ITP-Migrator (keep data)\n  0) Exit\n\n'
     read -r -p "Select an option: " choice || return 0
     case "$choice" in
       1) choose_port && install_app; read -r -p "Press Enter to continue..." _ || true ;;
@@ -387,7 +389,7 @@ bootstrap_release_if_needed(){
   # raw.githubusercontent.com. In that mode only install.sh is present, so
   # fetch the complete matching repository archive before running the real
   # installer from its release directory.
-  local script_path="${BASH_SOURCE[0]:-}" script_dir="" tmp archive release_dir rc
+  local script_path="${BASH_SOURCE[0]:-}" script_dir="" tmp archive release_dir rc main_file
   if [[ -n "$script_path" && -f "$script_path" ]]; then
     script_dir="$(cd "$(dirname "$script_path")" && pwd)"
   else
@@ -397,18 +399,27 @@ bootstrap_release_if_needed(){
   [[ "${ITP_MIGRATOR_BOOTSTRAPPED:-0}" == "1" ]] && { fail "Bootstrap did not find the complete ITP-Migrator source tree."; exit 1; }
   command -v curl >/dev/null 2>&1 || { fail "curl is required for the quick installer."; exit 1; }
   command -v tar >/dev/null 2>&1 || { fail "tar is required for the quick installer."; exit 1; }
-  tmp="$(mktemp -d /tmp/pgp-bridge-bootstrap.XXXXXX)" || exit 1
+  tmp="$(mktemp -d /tmp/itp-migrator-bootstrap.XXXXXX)" || exit 1
   archive="$tmp/itp-migrator-main.tar.gz"
-  log "Downloading the complete ITP-Migrator release from GitHub..."
-  if ! curl -fLsS --retry 3 --connect-timeout 10 "https://github.com/durwinam/ITP-Migrator/archive/refs/heads/main.tar.gz" -o "$archive"; then
-    rm -rf "$tmp"; fail "Could not download ITP-Migrator from GitHub. Check repository visibility and network access."; exit 1
+  log "Downloading the complete ITP-Migrator source from durwinam/ITP-Migrator (main)..."
+  archive_url="${ITP_MIGRATOR_ARCHIVE_URL:-https://codeload.github.com/durwinam/ITP-Migrator/tar.gz/refs/heads/main}"
+  if ! curl -fLsS --retry 3 --connect-timeout 10 "$archive_url" -o "$archive"; then
+    # GitHub's archive endpoint is a fallback for environments where codeload is blocked.
+    if ! curl -fLsS --retry 2 --connect-timeout 10 "https://github.com/durwinam/ITP-Migrator/archive/refs/heads/main.tar.gz" -o "$archive"; then
+      rm -rf "$tmp"; fail "Could not download the ITP-Migrator main-branch archive from GitHub. Check repository visibility and network access."; exit 1
+    fi
   fi
   if ! tar -xzf "$archive" -C "$tmp"; then
-    rm -rf "$tmp"; fail "The GitHub source archive could not be extracted."; exit 1
+    rm -rf "$tmp"; fail "The ITP-Migrator GitHub source archive could not be extracted."; exit 1
   fi
-  release_dir="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d -name 'ITP-Migrator-*' -print -quit)"
-  if [[ -z "$release_dir" || ! -f "$release_dir/app/main.py" || ! -f "$release_dir/requirements.txt" || ! -f "$release_dir/install.sh" ]]; then
-    rm -rf "$tmp"; fail "The repository main branch does not contain a complete ITP-Migrator release."; exit 1
+  # Do not depend on the archive's top-level directory name: GitHub uses the
+  # current repository slug, which may differ from the legacy PGP-Bridge name.
+  main_file="$(find "$tmp" -mindepth 2 -maxdepth 6 -type f -path '*/app/main.py' -print -quit)"
+  if [[ -n "$main_file" ]]; then release_dir="$(dirname "$(dirname "$main_file")")"; else release_dir=""; fi
+  if [[ -z "$release_dir" || ! -f "$release_dir/requirements.txt" || ! -f "$release_dir/install.sh" ]]; then
+    echo "[ITP-Migrator] Extracted archive contents:" >&2
+    find "$tmp" -maxdepth 3 -type f | head -40 >&2 || true
+    rm -rf "$tmp"; fail "The ITP-Migrator main branch archive is missing app/main.py, requirements.txt or install.sh. Upload the complete release source to the repository root."; exit 1
   fi
   if (($#)); then
     if ITP_MIGRATOR_BOOTSTRAPPED=1 bash "$release_dir/install.sh" "$@"; then rc=0; else rc=$?; fi

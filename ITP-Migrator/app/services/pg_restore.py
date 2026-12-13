@@ -2223,7 +2223,16 @@ def _classify_pasarguard_backup_family(root: Path) -> str:
         except OSError:
             pass
     joined = "\n".join(markers)
-    if "pasarguardpro/" in joined or "pasarguardpro_release" in joined or '"product": "pasarguardpro"' in joined:
+    if (
+        "pasarguardpro/" in joined
+        or "pasarguardpro_release" in joined
+        or '"product": "pasarguardpro"' in joined
+        or "idont/panel" in joined
+        or "container_name: idontpanel" in joined
+        or '"product": "idont-panel"' in joined
+        or "idont-panel" in joined
+    ):
+        # IDONT-PANEL is the branded PasarGuardPro-compatible restore target.
         return "pasarguardpro"
     if "pasarguard/panel" in joined or "pasarguard/scripts" in joined or '"product": "pasarguard"' in joined:
         return "pasarguard"
@@ -8250,8 +8259,23 @@ async def _merge_env_after_restore(
     import re as _re
 
     text = backup_env
+    # Preserve the installed IDONT-PANEL encryption key. Node credentials and
+    # WARP profiles may be encrypted with it; replacing it from an unrelated
+    # source backup would make existing destination secrets undecryptable.
+    current_encryption_key = read_env_var(current_env, "PASARGUARD_ENCRYPTION_KEY")
+    if current_encryption_key:
+        text = _set_env_var(text, "PASARGUARD_ENCRYPTION_KEY", current_encryption_key)
+    # Retain IDONT-only environment settings that do not exist in older
+    # PasarGuard/PGClockMG backups (for example the secondary subscription port).
+    for match in _re.finditer(r"(?m)^\s*(IDONTPANEL_[A-Z0-9_]+)\s*=\s*(.*?)\s*$", current_env):
+        key, value = match.group(1), match.group(2)
+        if read_env_var(text, key) is None:
+            text = _set_env_var(text, key, value)
     # Only fill panel listen settings if backup omitted them
-    for key in ("UVICORN_PORT", "UVICORN_HOST", "UVICORN_ROOT_PATH", "DASHBOARD_PATH", "ALLOWED_ORIGINS"):
+    for key in (
+        "UVICORN_PORT", "UVICORN_HOST", "UVICORN_ROOT_PATH",
+        "DASHBOARD_PATH", "ALLOWED_ORIGINS", "IDONTPANEL_SUBSCRIPTION_PORT",
+    ):
         if read_env_var(text, key):
             continue
         cur = read_env_var(current_env, key)
@@ -8344,11 +8368,14 @@ async def _merge_env_after_restore(
 
 
 def _copy_tree_replace(src: Path, dest: Path) -> int:
-    """Replace dest with src tree; return number of files copied."""
-    if dest.exists():
-        shutil.rmtree(dest, ignore_errors=True)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(src, dest)
+    """Overlay backup assets without deleting destination-only IDONT files.
+
+    Existing files with the same relative path are updated from the backup;
+    files present only on the destination are retained. The restore safety
+    snapshot remains the recovery point for overwritten files.
+    """
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dest, dirs_exist_ok=True)
     return sum(1 for p in dest.rglob("*") if p.is_file())
 
 
@@ -8357,8 +8384,10 @@ def _find_named_dir(root: Path, name: str) -> Path | None:
     preferred = [
         root / name,
         root / "var" / "lib" / "pasarguard" / name,
+        root / "var" / "lib" / "idontpanel" / name,
         root / "var" / "lib" / "marzban" / name,
         root / "opt" / "pasarguard" / name,
+        root / "opt" / "idontpanel" / name,
         root / "opt" / "marzban" / name,
     ]
     for p in preferred:
@@ -8381,7 +8410,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
     PASARGUARD_DATA.mkdir(parents=True, exist_ok=True)
     restored: list[str] = []
 
-    # --- certs → /var/lib/pasarguard/certs (full replace) ---
+    # --- certs → IDONT persistent data (non-destructive overlay) ---
     certs_src = _find_named_dir(root, "certs")
     if certs_src:
         n = _copy_tree_replace(certs_src, PASARGUARD_DATA / "certs")
@@ -8400,7 +8429,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
         else:
             job.log("No certs/ found in backup")
 
-    # --- templates → /var/lib/pasarguard/templates ---
+    # --- templates → IDONT persistent data (non-destructive overlay) ---
     templates_src = _find_named_dir(root, "templates")
     if templates_src:
         n = _copy_tree_replace(templates_src, PASARGUARD_DATA / "templates")
@@ -8436,6 +8465,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
     # --- full var/lib/pasarguard tree (except db.sqlite3) ---
     for data_src in (
         root / "var" / "lib" / "pasarguard",
+        root / "var" / "lib" / "idontpanel",
         root / "var" / "lib" / "marzban",
     ):
         if not data_src.is_dir():

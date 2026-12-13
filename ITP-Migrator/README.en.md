@@ -1,9 +1,13 @@
 # ITP-Migrator
 
-**Version:** `v1.5.7`  
-Standalone migration and recovery interface for PasarGuardPro.
+**Version:** `v1.5.9`  
+Standalone migration and recovery utility for supported PasarGuardPro migration sources.
 
-ITP-Migrator is derived from **[PGClockMG](https://github.com/Mrclocks/PGClockMG)** by **Mrclocks (Hamidreza Taghizadeh)**. Original components retain their original attribution. ITP-Migrator-specific integration and modifications are maintained by **Durwinam**. See `LICENSE` for applicable terms and permissions.
+<p align="center">
+  <a href="README.md">فارسی</a> · <b>English</b> · <a href="README.ru.md">Русский</a>
+</p>
+
+ITP-Migrator is derived from **[PGClockMG](https://github.com/Mrclocks/PGClockMG)** by **Mrclocks (Hamidreza Taghizadeh)**. Original components retain their attribution. ITP-Migrator-specific integration and modifications are maintained by **Durwinam**. See `LICENSE` for applicable terms and permissions.
 
 ## Quick install
 
@@ -13,77 +17,73 @@ Run on an Ubuntu/Debian server with root privileges:
 sudo bash -c "$(curl -fsSL 'https://raw.githubusercontent.com/durwinam/ITP-Migrator/main/install.sh?v='$(date +%s))"
 ```
 
-The command downloads `install.sh`; the script then downloads the complete `main` branch archive and runs the installer from the full source directory. The complete release source must be present on the repository's `main` branch.
+The bootstrap installer downloads the complete source archive from `durwinam/ITP-Migrator` (branch `main`). It supports GitHub archive folder names independently of legacy PGP-Bridge naming and validates `app/main.py`, `requirements.txt`, and `install.sh` before continuing.
 
-## Interactive installer
+## Install and update
 
 ```bash
+# Interactive installer
 sudo bash install.sh
-```
 
-Direct install/update:
-
-```bash
+# Direct install/update
 sudo bash install.sh update
-```
 
-Choose a custom port:
-
-```bash
+# Select a port (optional; otherwise a free random port is selected)
 sudo ITP_MIGRATOR_PORT=7010 bash install.sh update
-```
 
-Remove only Bridge (persistent state is retained):
-
-```bash
+# Remove only the application; persistent state is retained
 sudo bash install.sh uninstall
 ```
 
 ## Features
 
-- Migrate original PasarGuard backups into a PasarGuardPro destination.
-- Migrate supported Marzban, Sanaei / 3x-ui and Hiddify sources.
-- Restore Center accepts only archives positively identified as PasarGuardPro backups.
-- Original PasarGuard archives must enter through Migration Center, not direct Restore.
-- SQLite, MySQL, MariaDB, PostgreSQL and TimescaleDB are supported where the relevant adapter/restore path supports them.
-- Validate archives and database content before execution.
-- Require a successfully created and verified destination safety backup before every modifying operation.
-- Block operations if the safety backup fails or storage is insufficient.
-- Attempt automatic rollback from the verified safety snapshot after a failed operation.
-- Independent installer and systemd service; unrelated Panel and Node services are not removed or restarted.
+- Migration of supported original PasarGuard backups into a PasarGuardPro destination.
+- Supported migration adapters include Marzban, Sanaei / 3x-ui and Hiddify, subject to adapter coverage.
+- Restore Center accepts only archives identified as PasarGuardPro backups; original PasarGuard backups must use Migration Center.
+- SQLite, MySQL, MariaDB, PostgreSQL and TimescaleDB where supported by the relevant adapter/restore path.
+- Archive and database preflight validation before execution.
+- A verified destination safety backup is required before modifying operations.
+- Operations are blocked when the safety backup fails or storage is insufficient.
+- Automatic rollback is attempted from the verified safety snapshot after a failed operation.
+- Independent installer and systemd service; unrelated Panel, Node, database and Faza services are not removed or restarted.
 
 ## Adapter scope
 
 | Source | Scope |
 |---|---|
-| Original PasarGuard | Available database records and companion files in the backup, according to its archive structure |
+| Original PasarGuard | Records and companion files available in the backup, according to its archive structure |
 | Marzban | Records supported by the adapter, subject to database type and backup quality |
-| Sanaei / 3x-ui | Known x-ui schemas, legacy-link compatibility and redirect options |
-| Hiddify | Users and legacy-link redirect; full inbound, proxy and admin migration is not guaranteed |
+| Sanaei / 3x-ui | Recognized x-ui schemas, legacy-link compatibility and redirect options |
+| Hiddify | Users and legacy-link redirects; complete inbound, proxy and admin migration is not guaranteed |
 
 Node records/settings may be migrated when present in the database backup. Remote Node binaries and services are not installed or replaced; Nodes remain independent.
 
-## Paths and service
+## Paths and compatibility
+
+The product name is **ITP-Migrator**. The following legacy identifiers are intentionally retained so existing installations can be upgraded without moving data or renaming the systemd unit. They are not the product's display name.
 
 | Item | Default |
 |---|---|
-| App | `/opt/pgp-bridge` |
+| Application directory | `/opt/pgp-bridge` |
 | Persistent state | `/var/lib/pgp-bridge` |
+| Safety archive directory | `/var/backups/pgp-bridge` |
 | Original PasarGuard source | `/opt/pasarguard` |
 | PasarGuardPro destination | `/opt/pasarguardpro` |
-| Pro data | `/var/lib/pasarguardpro` |
+| PasarGuardPro data | `/var/lib/pasarguardpro` |
 | systemd service | `pgp-bridge` |
-| Web port | A fresh random free TCP port on each install/update unless explicitly selected |
+| Web port | Random free TCP port per install/update unless explicitly selected |
+
+New configuration variables use the `ITP_MIGRATOR_` prefix. Legacy `PGP_BRIDGE_` variables remain accepted as compatibility fallbacks.
 
 ## Web access and security
 
-After installation, the installer prints the exact URL in this form:
+After installation, the installer prints a URL in this form:
 
 ```text
 http://PUBLIC-IP:PORT/SECRET-TOKEN/
 ```
 
-The service listens on `0.0.0.0`. Open the selected TCP port in both the server firewall and VPS provider firewall/security group. If public IP detection fails, set `ITP_MIGRATOR_PUBLIC_HOST`. The secret URL path is an access credential; keep it private. Default transport is HTTP, so protect public access with HTTPS or a secure tunnel.
+The service listens on `0.0.0.0`. Open the selected TCP port in both the server firewall and VPS provider firewall/security group. If automatic public-IP detection is unavailable, set `ITP_MIGRATOR_PUBLIC_HOST`. The secret URL path is an access credential; keep it private. Default transport is HTTP, so protect public access with HTTPS or a secure tunnel.
 
 ## Useful commands
 
@@ -97,6 +97,7 @@ sudo bash install.sh update
 ## Links
 
 - Repository: https://github.com/durwinam/ITP-Migrator
+- Installer: https://raw.githubusercontent.com/durwinam/ITP-Migrator/main/install.sh
 - Telegram: https://t.me/idontproject
 - Upstream project: https://github.com/Mrclocks/PGClockMG
 
