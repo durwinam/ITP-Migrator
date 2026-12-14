@@ -1,3 +1,9 @@
+## 1.5.20 — Backup layout aliases and SSL path fix
+
+- Backups that ship the panel data as `pasarguard_data/` and the dump as `db_dump/` are now recognised (same as `var/lib/pasarguard/` and `pg_dump/`).
+- `certs/` and `templates/` are picked deterministically from the panel data folder; node-side folders (`pg_node_data/`, `pg_node_opt/`) are never used as panel assets.
+- If the cert/key referenced by `.env` resolve outside the panel data dir, they are copied into `certs/` so the container always sees a valid `UVICORN_SSL_*` path.
+
 ## 1.5.19 — Destination credentials and data safety
 
 - Fix "SASL authentication failed": same-engine PostgreSQL/TimescaleDB restores keep the installed DB_USER, DB_PASSWORD and DB_NAME.
