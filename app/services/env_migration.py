@@ -1,5 +1,6 @@
 """Marzban → PasarGuard .env transformation (official docs)."""
 
+import shutil
 import re
 from pathlib import Path
 from urllib.parse import unquote
@@ -1037,6 +1038,20 @@ def host_path_to_container_data(path: Path) -> str | None:
         return None
 
 
+def _stage_ssl_file_into_data(src: Path) -> str | None:
+    """Copy a cert/key that lives outside the panel data dir into certs/ so the
+    container (which only sees /var/lib/pasarguard) can read it."""
+    try:
+        dest_dir = PASARGUARD_DATA / "certs"
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / src.name
+        if src.resolve() != dest.resolve():
+            shutil.copy2(src, dest)
+        return host_path_to_container_data(dest)
+    except Exception:
+        return None
+
+
 def ssl_cert_files_exist(cert: str | None, key: str | None) -> bool:
     if not cert or not key:
         return False
@@ -1095,8 +1110,10 @@ def align_ssl_env_to_disk(text: str) -> str:
         cp = _resolve_ssl_cert_path(cert)
         kp = _resolve_ssl_cert_path(key)
         if cp and kp:
-            c_cont = host_path_to_container_data(cp) or cert
-            k_cont = host_path_to_container_data(kp) or key
+            c_cont = host_path_to_container_data(cp) or _stage_ssl_file_into_data(cp)
+            k_cont = host_path_to_container_data(kp) or _stage_ssl_file_into_data(kp)
+            if not c_cont or not k_cont:
+                c_cont, k_cont = cert, key
             text = _set_env_var_simple(text, "UVICORN_SSL_CERTFILE", c_cont)
             text = _set_env_var_simple(text, "UVICORN_SSL_KEYFILE", k_cont)
             if not read_env_var(text, "UVICORN_SSL_CA_TYPE"):

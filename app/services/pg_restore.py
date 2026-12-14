@@ -1856,8 +1856,35 @@ def _official_dump_here(path: Path) -> bool:
     return (
         (path / "db_backup.sql").is_file()
         or (path / "pg_dump" / "manifest.tsv").is_file()
+        or (path / "db_dump" / "manifest.tsv").is_file()
         or (path / "db.sqlite3").is_file()
     )
+
+
+# Backup layouts written by other IDONT tools: db_dump/ == pg_dump/, and the
+# panel data dir is shipped as pasarguard_data/ (== /var/lib/pasarguard).
+_DATA_DIR_ALIASES = ("pasarguard_data", "idontpanel_data", "panel_data", "marzban_data")
+# Node-side folders must never be mistaken for panel assets (they carry their
+# own ssl_cert.pem / ssl_key.pem and a different certs/ directory).
+_NODE_DIR_PREFIXES = ("pg_node", "pg-node", "node_data", "node_opt")
+
+
+def _is_node_path(p: Path, root: Path) -> bool:
+    try:
+        parts = p.relative_to(root).parts
+    except ValueError:
+        parts = p.parts
+    return any(part.lower().startswith(_NODE_DIR_PREFIXES) for part in parts)
+
+
+def _normalize_backup_layout(root: Path) -> None:
+    """Make alias layouts look like the official one (idempotent, extract-dir only)."""
+    try:
+        old, new = root / "db_dump", root / "pg_dump"
+        if old.is_dir() and (old / "manifest.tsv").is_file() and not new.exists():
+            shutil.copytree(old, new)
+    except Exception:
+        pass
 
 
 def _find_backup_root(extracted: Path) -> Path:
@@ -1868,9 +1895,11 @@ def _find_backup_root(extracted: Path) -> Path:
     """
     env = _find_env(extracted)
     if env and _official_dump_here(env.parent):
+        _normalize_backup_layout(env.parent)
         return env.parent
     for cand in [extracted, *extracted.iterdir()]:
         if cand.is_dir() and _official_dump_here(cand):
+            _normalize_backup_layout(cand)
             return cand
     return extracted
 
@@ -8545,6 +8574,7 @@ def _find_named_dir(root: Path, name: str) -> Path | None:
     """Find a directory named `name` that looks like real content (not empty)."""
     preferred = [
         root / name,
+        *[root / alias / name for alias in _DATA_DIR_ALIASES],
         root / "var" / "lib" / "pasarguard" / name,
         root / "var" / "lib" / "idontpanel" / name,
         root / "var" / "lib" / "marzban" / name,
@@ -8555,7 +8585,10 @@ def _find_named_dir(root: Path, name: str) -> Path | None:
     for p in preferred:
         if p.is_dir() and any(p.rglob("*")):
             return p
-    for p in root.rglob(name):
+    # Deterministic fallback: sorted, shallowest first, never node-side dirs.
+    for p in sorted(root.rglob(name), key=lambda q: (len(q.parts), str(q))):
+        if _is_node_path(p, root):
+            continue
         if p.is_dir() and any(f.is_file() for f in p.rglob("*")):
             # Prefer dirs that contain pem/json over empty shells
             return p
@@ -8626,6 +8659,7 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
 
     # --- full var/lib/pasarguard tree (except db.sqlite3) ---
     for data_src in (
+        *[root / alias for alias in _DATA_DIR_ALIASES],
         root / "var" / "lib" / "pasarguard",
         root / "var" / "lib" / "idontpanel",
         root / "var" / "lib" / "marzban",
@@ -8656,6 +8690,11 @@ async def _restore_data_files(job: MigrationJob, root: Path) -> None:
     }
     for item in root.iterdir():
         if item.name in skip_names or item.name.startswith("pasarguard_"):
+            continue
+        if item.name in _DATA_DIR_ALIASES or item.name == "db_dump":
+            continue
+        if item.name.lower().startswith(_NODE_DIR_PREFIXES):
+            job.log(f"Skip node-side folder {item.name}/ (not panel data)")
             continue
         if item.name.endswith(".sql") or item.name.endswith(".filtered"):
             continue
