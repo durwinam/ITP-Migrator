@@ -14,7 +14,9 @@ PORT="${PORT_OVERRIDE:-}"
 WEB_PORT="$PORT"
 SOURCE_DIR="${ITP_MIGRATOR_SOURCE_PASARGUARD_DIR:-${PG_MIGRATOR_SOURCE_PASARGUARD_DIR:-/opt/pasarguard}}"
 TARGET_DIR="${ITP_MIGRATOR_IDONT_PANEL_DIR:-${PG_MIGRATOR_IDONT_PANEL_DIR:-${PG_MIGRATOR_PASARGUARD_DIR:-/opt/idontpanel}}}"
+if [[ "$TARGET_DIR" == /opt/idontpanel && ! -e "$TARGET_DIR" && -d /opt/pasarguardpro ]]; then TARGET_DIR=/opt/pasarguardpro; fi
 TARGET_DATA="${ITP_MIGRATOR_IDONT_PANEL_DATA:-${PG_MIGRATOR_IDONT_PANEL_DATA:-${PG_MIGRATOR_PASARGUARD_DATA:-/var/lib/idontpanel}}}"
+if [[ "$TARGET_DATA" == /var/lib/idontpanel && ! -e "$TARGET_DATA" && -d /var/lib/pasarguardpro ]]; then TARGET_DATA=/var/lib/pasarguardpro; fi
 C_RESET='\033[0m'; C_BOLD='\033[1m'; C_CYAN='\033[36m'; C_GREEN='\033[32m'; C_YELLOW='\033[33m'; C_RED='\033[31m'; C_DIM='\033[2m'
 log(){ printf '%b\n' "${C_CYAN}[ITP-Migrator]${C_RESET} $*"; }
 ok(){ printf '%b\n' "${C_GREEN}[OK]${C_RESET} $*"; }

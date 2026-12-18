@@ -22,12 +22,15 @@ TABLE_ORDER = [
     "admin_roles",  # before admins (role_id FK)
     "admins",
     "admin_login_history",  # IDONT-PANEL: successful admin sign-in audit history
+    "admin_audit_logs",  # IDONT-PANEL 0.8: admin action audit log (FK admins)
     "admin_passkeys",  # FK admins; binary credential columns
     "core_configs",
     "nodes",
     "node_inbound_policies",  # IDONT-PANEL: per-node inbound policy
     "node_warp_profiles",  # IDONT-PANEL: encrypted WARP profile data
+    "admin_mtproto_proxies",  # IDONT-PANEL 0.8: MTProto proxies (FK admins, nodes)
     "inbounds",
+    "inbound_coefficients",  # IDONT-PANEL 0.8: per-inbound traffic coefficients
     "groups",
     "inbounds_groups_association",
     "hosts",
@@ -36,6 +39,7 @@ TABLE_ORDER = [
     "user_templates",
     "template_group_association",
     "users",
+    "user_external_resources",  # IDONT-PANEL 0.8: external resources (FK users, admins)
     "users_groups_association",
     "exclude_inbounds_association",
     "template_inbounds_association",

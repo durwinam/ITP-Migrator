@@ -8471,6 +8471,12 @@ async def _merge_env_after_restore(
         if cur is not None:
             text = _set_env_var(text, key, cur)
 
+    # Installer/updater-owned keys (image tag, ports, backup root, source dir ...) always follow the
+    # installed destination; an older backup must not downgrade the image or change published ports.
+    for match in _re.finditer(r"(?m)^[ \t]*((?:IDONTPANEL|IDONT)_[A-Za-z0-9_]*)[ \t]*=[ \t]*(.*?)[ \t]*$", current_env):
+        if match.group(2).strip("\"'"):
+            text = _set_env_var(text, match.group(1), match.group(2).strip("\"'"))
+
     for key, val in preserve.items():
         if not val:
             continue

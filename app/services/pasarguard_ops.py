@@ -1156,7 +1156,7 @@ async def _heal_silent_restart_loop(migrator) -> bool:
     from app.services.multiworker_stack import start_panel_stack, stop_panel_stack
 
     await stop_panel_stack(migrator.job)
-    await asyncio.sleep(3)
+    await asyncio.sleep(2)
     ok, out = await start_panel_stack(migrator.job, force_recreate=True)
     if not ok:
         migrator.job.log(f"Silent heal recreate warning: {(out or '')[-500:]}")
@@ -1443,7 +1443,7 @@ async def verify_pasarguard_healthy(migrator, max_wait: int = 180) -> None:
         f"Verifying PasarGuard started without errors "
         f"(budget {soft_budget}s, alembic cap {absolute_cap}s)..."
     )
-    await asyncio.sleep(8)
+    await asyncio.sleep(4)
 
     stable_ready = 0
     marker_no_port_streak = 0

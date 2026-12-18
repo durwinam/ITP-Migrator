@@ -38,6 +38,7 @@ def _discover_idont_panel_dir() -> Path:
         Path("/opt/IDONT-PANEL"),
         Path("/opt/idont-panel"),
         Path("/opt/idont_panel"),
+        Path("/opt/pasarguardpro"),  # legacy path the panel installer still falls back to
     )
     compose_names = ("docker-compose.yml", "compose.yml", "compose.yaml")
     for candidate in candidates:
@@ -60,6 +61,7 @@ def _discover_idont_panel_data() -> Path:
         Path("/var/lib/IDONT-PANEL"),
         Path("/var/lib/idont-panel"),
         Path("/var/lib/idont_panel"),
+        Path("/var/lib/pasarguardpro"),  # legacy path the panel installer still falls back to
     )
     return next((candidate for candidate in candidates if candidate.is_dir()), candidates[0])
 

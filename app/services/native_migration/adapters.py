@@ -461,7 +461,7 @@ class MysqlWriter(TableWriter):
         "node_user_usages", "node_usages", "node_usage_reset_logs", "node_outbound_usages",
         "user_subscription_updates", "notification_reminders",
     })
-    _BATCH_FLUSH = 1000
+    _BATCH_FLUSH = 2000
 
     def _flush_batch(self) -> None:
         buf = self._batch_buf
@@ -786,7 +786,7 @@ class PostgresWriter(TableWriter):
         self._batch_table: str | None = None
         self._batch_columns: list[str] | None = None
         self._value_clears: list[dict] = []
-        self._BATCH_FLUSH = 500
+        self._BATCH_FLUSH = 2000
 
     def _note(self, msg: str) -> None:
         fn = getattr(self, "_log", None)
@@ -1275,7 +1275,7 @@ class PostgresWriter(TableWriter):
             self._batch_table = table
             self._batch_columns = list(columns)
             self._batch_buf.append(values)
-            if len(self._batch_buf) >= getattr(self, "_BATCH_FLUSH", 500):
+            if len(self._batch_buf) >= getattr(self, "_BATCH_FLUSH", 2000):
                 self._flush_batch()
             return
         if getattr(self, "_batch_buf", None):

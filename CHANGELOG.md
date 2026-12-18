@@ -1,3 +1,14 @@
+## 1.5.22 — Faster migration/restore data copy
+
+- Row-batch size for bulk tables (usage history) raised to 2000 for both MySQL/MariaDB and PostgreSQL/TimescaleDB writers (fewer round trips; automatic row-by-row fallback unchanged).
+- Shorter fixed settle delays after stopping the panel stack, before the first startup check and after the PgBouncer restart. Health-poll intervals and failure-detection thresholds are unchanged, so detection safety is the same.
+
+## 1.5.21 — IDONT-PANEL 0.8.x compatibility
+
+- Copy order now includes the 0.8.x tables `admin_audit_logs`, `admin_mtproto_proxies`, `inbound_coefficients` and `user_external_resources` (FK-safe positions, counted in the completeness report).
+- Restore keeps installer/updater-owned `.env` keys (`IDONTPANEL_*`, `IDONT_*`: image tag, ports, backup root, source dir) from the installed panel, so an older backup can no longer downgrade the image or change published ports.
+- Auto-discovery and `install.sh` also find the legacy `/opt/pasarguardpro` and `/var/lib/pasarguardpro` paths that the panel installer falls back to.
+
 ## 1.5.20 — Backup layout aliases and SSL path fix
 
 - Backups that ship the panel data as `pasarguard_data/` and the dump as `db_dump/` are now recognised (same as `var/lib/pasarguard/` and `pg_dump/`).

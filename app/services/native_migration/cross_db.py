@@ -85,7 +85,7 @@ async def _flush_pg_type_caches(migrator, target_db: str) -> None:
             cwd=cwd,
             timeout=120,
         )
-        await asyncio.sleep(5)
+        await asyncio.sleep(3)
     service = resolve_db_service(target_db)
     if service:
         await _wait_db_service(migrator, target_db, service)
