@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Callable, Iterable
 
+from app.services.native_migration.fork_compat import convert_fork_host_preferences
 from app.services.native_migration.copy_core import (
     TABLE_ORDER,
     SKIP_TABLES,
@@ -18,6 +19,7 @@ from app.services.native_migration.copy_core import (
     TARGET_INSERT_DEFAULTS,
     JSON_COLUMNS,
     BOOL_COLUMNS,
+    is_bool_column,
     convert_value,
     register_binary_columns,
     build_table_column_plan,
@@ -330,7 +332,7 @@ class SqliteWriter(TableWriter):
         out = []
         for col, val in zip(columns, values):
             val = convert_value(table, col, val)
-            if col in BOOL_COLUMNS and val is not None:
+            if is_bool_column(table, col) and val is not None:
                 val = 1 if to_bool(val) else 0
             out.append(val)
         return tuple(out)
@@ -382,6 +384,9 @@ class SqliteWriter(TableWriter):
         cols = ", ".join(f'"{c}"' for c in columns)
         ph = ", ".join(["?"] * len(columns))
         # Per-row savepoint so a bad row does not wipe earlier successful inserts.
+        # Without an open transaction, RELEASE SAVEPOINT commits (and fsyncs) every single row.
+        if not self._conn.in_transaction:
+            self._conn.execute("BEGIN")
         self._conn.execute("SAVEPOINT pgmig_row")
         try:
             self._conn.execute(f'INSERT INTO "{table}" ({cols}) VALUES ({ph})', values)
@@ -588,7 +593,7 @@ class MysqlWriter(TableWriter):
                 if val is not None:
                     val = normalize_datetime_for_sql(val)
             elif (
-                col in BOOL_COLUMNS
+                is_bool_column(table, col)
                 or data_type == "bit"
                 or (data_type == "tinyint" and "tinyint(1)" in column_type)
             ):
@@ -1977,6 +1982,8 @@ def _copy_tables_universal_body(
         writer.commit()
 
     # Final truth check — catch mid-copy CASCADE wipes that inflated earlier stats
+    convert_fork_host_preferences(reader, writer, stats, log)
+
     for table in MIGRATION_ABORT_IF_ZERO:
         src_n = source_counts.get(table, 0)
         if src_n <= 0 or table not in attempted_tables:

@@ -1,3 +1,23 @@
+## 1.5.26 — SQLite target batches inserts (full 530k-row migration: 245s -> 12s); myhosts host preferences and usage logs migrated
+
+## 1.5.25 — copy the new mtproto_tunnels table (tunnels are no longer lost when changing database)
+
+## 1.5.24 — IDONT-PANEL 0.9.x column coverage
+
+- Boolean coercion is now table-aware and covers the 0.9.x columns that were only handled by the target's column type before (`admins.my_hosts_enabled/suboperators_enabled/parent_blocked/mtproto_operator_enabled`, `admin_audit_logs.success`, `admin_host_preferences.is_assigned/is_enabled`, `inbound_coefficients.limit_reached/sync_pending`, `node_inbound_policies.usage_coefficient_override`, `user_external_resources.enabled`, `admin_mtproto_proxies.enabled`).
+- Applies to every engine pair (SQLite/MySQL/MariaDB/PostgreSQL/TimescaleDB), including SQLite and MySQL targets where textual values such as "true" previously passed through unchanged.
+- Generic column names (e.g. `user_hwids.hwid`) are deliberately not treated as booleans/JSON.
+- Table list/order verified against IDONT-PANEL 0.9.2 (alembic head f4a8c2d91e70): no table missing.
+
+## 1.5.23 — Fix "Can't locate revision" when syncing Alembic on restore
+
+- Live target DB with an unknown alembic revision (e.g. e7c1f4a92b60 from a newer upstream backup) is now healed instead of silently refused.
+- On the live IDONT-PANEL target the stamp goes to the IDONT bridge revision (0f8a6c2d9e41), not head, so IDONT-only migrations (mtproto_proxy_ids, inbound tables) still run.
+- Bridge is used only for upstream-shaped DBs; DBs that already have IDONT columns are stamped head.
+- Web UI/API version was hardcoded to 1.5.15; now read from the VERSION file (UI, /api version, cache-bust).
+- Unhandled server errors now return JSON with the real error (and log the traceback) instead of a bare "Internal Server Error".
+- Missing-revision fallback added inside the upgrade/heal loop.
+
 ## 1.5.22 — Faster migration/restore data copy
 
 - Row-batch size for bulk tables (usage history) raised to 2000 for both MySQL/MariaDB and PostgreSQL/TimescaleDB writers (fewer round trips; automatic row-by-row fallback unchanged).

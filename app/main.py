@@ -43,7 +43,15 @@ from app.services.auth import (
 )
 from app.config import WEB_PORT
 
-APP_VERSION = "1.5.15"
+def _read_app_version() -> str:
+    """Single source of truth: the VERSION file shipped with the release."""
+    try:
+        return (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+APP_VERSION = _read_app_version()
 
 
 @asynccontextmanager
@@ -61,6 +69,24 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+@app.exception_handler(Exception)
+async def _unhandled_exception_handler(request, exc: Exception):
+    """Never return a bare text 500: log the traceback and give the UI real JSON."""
+    import logging
+    import traceback
+
+    logging.getLogger("itp-migrator").error(
+        "Unhandled error on %s %s\n%s",
+        request.method, request.url.path,
+        "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))[-4000:],
+    )
+    msg = f"{type(exc).__name__}: {str(exc)[:600]}"
+    return JSONResponse(
+        {"detail": {"en": f"Internal error — {msg}", "fa": f"خطای داخلی — {msg}", "ru": f"Внутренняя ошибка — {msg}"}},
+        status_code=500,
+    )
 
 @app.middleware("http")
 async def _security_headers(request: Request, call_next):

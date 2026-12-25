@@ -28,6 +28,7 @@ TABLE_ORDER = [
     "nodes",
     "node_inbound_policies",  # IDONT-PANEL: per-node inbound policy
     "node_warp_profiles",  # IDONT-PANEL: encrypted WARP profile data
+    "mtproto_tunnels",
     "admin_mtproto_proxies",  # IDONT-PANEL 0.8: MTProto proxies (FK admins, nodes)
     "inbounds",
     "inbound_coefficients",  # IDONT-PANEL 0.8: per-inbound traffic coefficients
@@ -58,13 +59,13 @@ TABLE_ORDER = [
     "temp_keys",
     "node_usage_reset_logs",
     "user_subscription_updates",
+    "user_usage_logs",  # traffic reset history (needs users)
+    "admin_usage_logs",  # needs admins
 ]
 
 SKIP_TABLES = {
     "alembic_version",
     "passkey_challenges",  # short-lived login challenges — nothing worth carrying over
-    "admin_usage_logs",
-    "user_usage_logs",
     "node_stats",
     "proxies",
     "tls",
@@ -275,6 +276,28 @@ BOOL_COLUMNS = frozenset({
     "edit",
     "enabled",
 })
+
+# Table-aware column kinds for IDONT-PANEL 0.8/0.9 (name-only sets above would be wrong
+# for generic names such as ``hwid``/``success``/``details`` in other tables).
+PANEL_BOOL_COLUMNS = frozenset({
+    ("admins", "my_hosts_enabled"),
+    ("admins", "suboperators_enabled"),
+    ("admins", "parent_blocked"),
+    ("admins", "mtproto_operator_enabled"),
+    ("admin_audit_logs", "success"),
+    ("admin_host_preferences", "is_assigned"),
+    ("admin_host_preferences", "is_enabled"),
+    ("inbound_coefficients", "limit_reached"),
+    ("inbound_coefficients", "sync_pending"),
+    ("node_inbound_policies", "usage_coefficient_override"),
+    ("user_external_resources", "enabled"),
+    ("admin_mtproto_proxies", "enabled"),
+})
+
+
+def is_bool_column(table: str, column: str) -> bool:
+    return column in BOOL_COLUMNS or (table, column) in PANEL_BOOL_COLUMNS
+
 
 # Marzban → PasarGuard user status (never coerce status as boolean)
 USER_STATUS_ALIASES = {
@@ -792,7 +815,7 @@ def convert_value(table: str, column: str, value):
     ):
         return coerce_json_value(value)
 
-    if column in BOOL_COLUMNS:
+    if is_bool_column(table, column):
         return to_bool(value)
 
     if isinstance(value, bytes):
