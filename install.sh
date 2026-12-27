@@ -2,7 +2,11 @@
 # ITP-Migrator installer — isolated from Panel, Node, DB and Faza services.
 set -Eeuo pipefail
 APP_NAME="ITP-Migrator"
-APP_VERSION="1.5.17"
+APP_VERSION="1.5.26"
+VERSION_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/VERSION"
+if [[ -f "$VERSION_FILE" ]]; then
+  APP_VERSION="$(tr -d '[:space:]' < "$VERSION_FILE")"
+fi
 SERVICE="itp-migrator"
 INSTALL_DIR="${ITP_MIGRATOR_INSTALL_DIR:-/opt/itp-migrator}"
 STATE_DIR="${ITP_MIGRATOR_STATE_DIR:-/var/lib/itp-migrator}"
