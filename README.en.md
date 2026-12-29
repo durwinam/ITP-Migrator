@@ -1,6 +1,6 @@
 # ITP-Migrator
 
-**Version:** `v1.5.17`  
+**Version:** `v1.5.26`  
 Standalone migration and recovery utility for supported IDONT-PANEL migration sources.
 
 <p align="center">
@@ -80,8 +80,10 @@ New configuration variables use the `ITP_MIGRATOR_` prefix. Legacy `ITP_MIGRATOR
 After installation, the installer prints a URL in this form:
 
 ```text
-http://PUBLIC-IP:PORT/SECRET-TOKEN/
+http://PUBLIC-IP:PORT/login
 ```
+
+The installer prints only the login URL, not the access token. Enter the token from `/var/lib/itp-migrator/.access_token` on the login page and keep it private. The secret-path shortcut remains supported for compatibility; do not share or bookmark token-bearing URLs.
 
 The service listens on `0.0.0.0`. Open the selected TCP port in both the server firewall and VPS provider firewall/security group. If automatic public-IP detection is unavailable, set `ITP_MIGRATOR_PUBLIC_HOST`. The secret URL path is an access credential; keep it private. Default transport is HTTP, so protect public access with HTTPS or a secure tunnel.
 
