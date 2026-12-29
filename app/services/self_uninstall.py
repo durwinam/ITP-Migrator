@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import shlex
 import tempfile
 from pathlib import Path
 
@@ -67,7 +68,7 @@ async def _do_uninstall(delay_sec: float) -> None:
         ("__UNIT__", str(UNIT_PATH)),
         ("__TMP__", str(tmp_dir)),
     ):
-        script = script.replace(placeholder, value)
+        script = script.replace(placeholder, shlex.quote(value))
     path.write_text(script, encoding="utf-8")
     os.chmod(path, 0o700)
     # Detach so HTTP can finish
