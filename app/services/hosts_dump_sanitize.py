@@ -405,6 +405,28 @@ def count_hosts_rows_in_pg_dump(src: Path) -> int:
     return len(rows)
 
 
+_FK_TO_HOSTS_RE = re.compile(
+    r'FOREIGN KEY \([^)]*\) REFERENCES (?:public\.)?"?hosts"?\s*\(.*(?<!NOT VALID);\s*$'
+)
+
+# Run after hosts are back: drop true orphans, then validate the deferred FKs.
+VALIDATE_HOST_FKS_SQL = """
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT c.conname, c.conrelid::regclass AS tbl, a.attname AS col, f.attname AS ref
+    FROM pg_constraint c
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    JOIN pg_attribute f ON f.attrelid = c.confrelid AND f.attnum = c.confkey[1]
+    WHERE c.contype = 'f' AND NOT c.convalidated AND c.confrelid = 'public.hosts'::regclass
+  LOOP
+    EXECUTE format('DELETE FROM %s x WHERE x.%I IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.hosts h WHERE h.%I = x.%I)', r.tbl, r.col, r.ref, r.col);
+    EXECUTE format('ALTER TABLE %s VALIDATE CONSTRAINT %I', r.tbl, r.conname);
+  END LOOP;
+END $$;
+"""
+
+
 def strip_hosts_copy_data_from_pg_dump(src: Path, dest: Path) -> int:
     """Keep hosts DDL but drop COPY/INSERT *data* so import cannot leave hosts half-broken.
 
@@ -450,6 +472,9 @@ def strip_hosts_copy_data_from_pg_dump(src: Path, dest: Path) -> int:
                     skipped += 1
                 continue
 
+            # hosts are reloaded later: FKs pointing at them must not validate yet.
+            if skipped and _FK_TO_HOSTS_RE.search(line):
+                raw = line[: line.rindex(";")] + " NOT VALID;\n"
             outf.write(raw if raw.endswith("\n") else raw + "\n")
     return skipped
 

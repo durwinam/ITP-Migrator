@@ -5823,6 +5823,12 @@ async def _recover_hosts_if_missing(
         reloaded = actual
 
     job.log(f"Hosts ensure complete: {reloaded} row(s) (wanted ≥{want})")
+    if reloaded >= want:
+        from app.services.hosts_dump_sanitize import VALIDATE_HOST_FKS_SQL
+
+        rc3, out3 = await _run_hosts_sql(VALIDATE_HOST_FKS_SQL, on_error_stop=True)
+        if rc3 != 0:
+            job.log(f"Host FK validation warning:\n{(out3 or '')[:400]}")
     if want > 0 and reloaded <= 0:
         detail = last_insert_error.strip()
         msg = (
@@ -7766,9 +7772,20 @@ async def _restore_postgres(
         # (DDL kept). Rows are re-applied after alembic via convert_value+INSERT
         # so a bad COPY hosts row can never leave hosts:0 while other tables OK.
         import_path = path
+        pruned = path.parent / f".{path.name}.fk-pruned.sql"
+        try:
+            from app.services.pg_fk_prune import prune_pg_dump
+
+            fixed = prune_pg_dump(path, pruned)
+            if fixed:
+                job.log(f"Removed/nulled orphan FK refs before import: {fixed}")
+                import_path = pruned
+        except (OSError, ValueError, IndexError) as exc:
+            job.log(f"FK pre-check skipped ({exc}) — importing original dump")
+        source_path = import_path
         hosts_stripped = path.parent / f".{path.name}.hosts-data-stripped.sql"
         try:
-            stripped_n = strip_hosts_copy_data_from_pg_dump(path, hosts_stripped)
+            stripped_n = strip_hosts_copy_data_from_pg_dump(source_path, hosts_stripped)
             if stripped_n > 0:
                 job.log(
                     f"Deferred {stripped_n} hosts row(s) — stripped from dump "
@@ -7785,7 +7802,7 @@ async def _restore_postgres(
                     pass
         except OSError as exc:
             job.log(f"Hosts dump strip skipped ({exc}) — importing original dump")
-            import_path = path
+            import_path = source_path
 
         wrapped = import_path.parent / f".{import_path.name}.orphan-tolerant.sql"
         ok, out = False, ""
@@ -7984,6 +8001,7 @@ async def _restore_postgres(
                     pass
             except OSError:
                 pass
+            pruned.unlink(missing_ok=True)
             if import_path != path:
                 try:
                     hosts_stripped.unlink(missing_ok=True)
