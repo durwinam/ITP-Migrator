@@ -263,7 +263,6 @@ WorkingDirectory=${INSTALL_DIR}
 Environment=PYTHONUNBUFFERED=1
 Environment=ITP_MIGRATOR_HOME=${STATE_DIR}
 Environment=ITP_MIGRATOR_PORT=${WEB_PORT}
-Environment=ITP_MIGRATOR_PORT=${WEB_PORT}
 Environment=ITP_MIGRATOR_SOURCE_PASARGUARD_DIR=${SOURCE_DIR}
 Environment=ITP_MIGRATOR_SOURCE_PASARGUARD_DATA=/var/lib/pasarguard
 Environment=ITP_MIGRATOR_IDONT_PANEL_DIR=${TARGET_DIR}
@@ -326,15 +325,15 @@ EOF
   printf '  ITP-MIGRATOR WEB PANEL (HTTP) — %s\n' "$APP_VERSION"
   if [[ -n "$public_ip" ]]; then
     url_ip="$(url_host "$public_ip")"
-    printf '  EXACT URL: http://%s:%s/%s/\n' "$url_ip" "$WEB_PORT" "$access_token"
+    printf '  LOGIN URL: http://%s:%s/login\n' "$url_ip" "$WEB_PORT"
   else
-    printf '  URL TEMPLATE: http://<PUBLIC_SERVER_IP>:%s/%s/\n' "$WEB_PORT" "$access_token"
+    printf '  LOGIN URL TEMPLATE: http://<PUBLIC_SERVER_IP>:%s/login\n' "$WEB_PORT"
     warn "Public IP lookup failed. No private/Docker IP will be misreported as public. Set ITP_MIGRATOR_PUBLIC_HOST and rerun install.sh update to print the exact URL."
   fi
   printf '============================================================\n'
   printf 'Verified listening port: %s\n' "$WEB_PORT"
 printf 'Local health: http://127.0.0.1:%s/healthz\n' "$WEB_PORT"
-  printf 'Secret path: /%s/\n' "$access_token"
+  printf 'Access token file (keep secret): %s/.access_token\n' "$STATE_DIR"
   printf 'Logs: journalctl -u %s -f\n' "$SERVICE"
   printf 'Source PasarGuard: %s\nTarget IDONT-PANEL: %s\n' "$SOURCE_DIR" "$TARGET_DIR"
   warn "Migration safety gate: migration actions stay disabled until a verified Pro safety backup succeeds. This warning does NOT prevent the web page from opening."
