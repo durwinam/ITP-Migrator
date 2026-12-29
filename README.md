@@ -1,6 +1,6 @@
 <div dir="rtl" align="right">
 
-> 🛡️ **`v1.5.17`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی
+> 🛡️ **`v1.5.26`** — نسخهٔ پایدار ITP-Migrator با نصب سریع از مخزن رسمی GitHub و لینک دسترسی عمومی
 > ⚠️ پیش از هر مهاجرت یا Restore، از مقصد بکاپ کامل بگیرید. عملیات تغییردهنده تا زمان ساخت و تأیید بکاپ ایمنی مسدود می‌ماند.
 
 <p align="center">
@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/durwinam/ITP-Migrator"><img src="https://img.shields.io/badge/GitHub-ITP--Migrator-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
   <a href="https://t.me/idontproject"><img src="https://img.shields.io/badge/Telegram-idontproject-26A5E4?style=for-the-badge&logo=telegram" alt="Telegram"></a>
-  <img src="https://img.shields.io/badge/Version-v1.5.17-16a34a?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.5.26-16a34a?style=for-the-badge" alt="Version">
 </p>
 
 <div dir="rtl" align="center">
@@ -93,7 +93,8 @@ sudo bash install.sh uninstall
 - ✅ بررسی سلامت آرشیو و اعتبارسنجی دیتابیس پیش از اجرا
 - ✅ ساخت و تأیید بکاپ ایمنی مقصد پیش از هر عملیات تغییردهنده
 - ✅ توقف عملیات در صورت شکست بکاپ ایمنی یا کمبود فضای لازم
-- ✅ Rollback خودکار در صورت شکست عملیات، با استفاده از بکاپ ایمنی تأییدشده
+- ✅ تلاش برای Rollback خودکار در صورت شکست عملیات، با استفاده از بکاپ ایمنی تأییدشده
+- ⚠️ Rollback خودکار تضمین بازیابی نیست؛ در صورت شکست آن، عملیات را متوقف کرده و بکاپ ایمنی و لاگ‌ها را برای بازیابی دستی نگه دارید
 - ✅ نصب و سرویس مستقل؛ بدون حذف یا راه‌اندازی مجدد سرویس‌های Panel و Node
 
 ## 🔄 دامنهٔ مهاجرت Adapterها
@@ -126,8 +127,10 @@ sudo bash install.sh uninstall
 پس از نصب موفق، نصب‌کننده آدرس دقیق را به شکل زیر نمایش می‌دهد:
 
 ```text
-http://PUBLIC-IP:PORT/SECRET-TOKEN/
+http://PUBLIC-IP:PORT/login
 ```
+
+The installer prints only the login URL and does not expose the access token in terminal output. Enter the token from `/var/lib/itp-migrator/.access_token` on the login page; keep it private. The secret-path shortcut remains supported for compatibility, but avoid sharing or bookmarking token-bearing URLs.
 
 - سرویس روی `0.0.0.0` گوش می‌دهد تا از شبکه قابل دسترسی باشد.
 - پورت TCP انتخاب‌شده باید در فایروال سرور و Firewall/Security Group ارائه‌دهندهٔ VPS باز باشد.
