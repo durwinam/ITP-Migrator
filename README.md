@@ -145,6 +145,8 @@ sudo ITP_MIGRATOR_PUBLIC_HOST=YOUR_PUBLIC_IP bash install.sh update
 
 ## 🛡️ ایمنی و محدودیت‌ها
 
+- وضعیت لحظه‌ای Jobها و لاگ‌های آن‌ها فعلاً در حافظهٔ پردازش نگهداری می‌شود؛ پس از Restart سرویس، شناسهٔ Job قبلی ممکن است دیگر قابل Poll نباشد. فایل incomplete-job marker فقط هشدار عملیات ناتمام را حفظ می‌کند، نه تاریخچهٔ کامل Job. این محدودیت برای رفع کامل به ذخیره‌سازی پایدار Jobها نیاز دارد.
+
 - PasarGuard اصلی به‌عنوان منبع، توسط نصب‌کنندهٔ ITP-Migrator حذف نمی‌شود.
 - مقصد مهاجرت IDONT-PANEL است.
 - بکاپ PasarGuard اصلی برای Restore مستقیم پذیرفته نمی‌شود و باید از Migration Center استفاده شود.
