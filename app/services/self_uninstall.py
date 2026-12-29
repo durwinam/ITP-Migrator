@@ -27,7 +27,7 @@ systemctl stop __SERVICE__ 2>/dev/null || true
 systemctl disable __SERVICE__ 2>/dev/null || true
 rm -f __UNIT__
 systemctl daemon-reload 2>/dev/null || true
-nohup bash -c 'sleep 1; rm -rf __INSTALL_DIR__; rm -rf __TMP__' >/dev/null 2>&1 &
+nohup bash -c "sleep 1; rm -rf __INSTALL_DIR__; rm -rf __TMP__" >/dev/null 2>&1 &
 """
 
 
